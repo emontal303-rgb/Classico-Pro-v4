@@ -38,8 +38,8 @@ $Tag = "v$NewVer"
 Write-Host "==> Classico Pro Auto-Release: $OldVer+$Build -> $NewVer+$NewBuild ($Tag)" -ForegroundColor Cyan
 
 # Ensure tag does not already exist
-git rev-parse --verify $Tag *> $null
-if ($LASTEXITCODE -eq 0) {
+$ExistingTag = git tag --list $Tag
+if (-not [string]::IsNullOrWhiteSpace($ExistingTag)) {
     throw "Git tag $Tag already exists! Pass a higher version."
 }
 
