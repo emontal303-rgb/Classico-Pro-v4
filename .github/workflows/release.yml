@@ -1,0 +1,321 @@
+name: Release Build (Windows EXE + Android APK)
+
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+    inputs:
+      version:
+        description: 'Release version override (e.g. 1.0.0)'
+        required: false
+        type: string
+      min_supported_version:
+        description: 'Optional forced-update minimum version (leave empty for routine releases)'
+        required: false
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+env:
+  FLUTTER_VERSION: '3.47.9'
+  JAVA_VERSION: '17'
+
+jobs:
+  verify:
+    name: Analyze & Test
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          cache: true
+
+      - name: Restore dependencies
+        run: flutter pub get
+
+      - name: Enforce 400-line ceiling
+        run: dart run tool/check_line_limits.dart
+
+      - name: Static analysis
+        run: flutter analyze
+
+      - name: Run automated tests (non-golden)
+        run: flutter test --timeout 60s --exclude-tags golden
+
+  build-windows:
+    name: Build Windows Installer (.exe)
+    needs: verify
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          cache: true
+
+      - name: Resolve and validate version
+        id: ver
+        shell: pwsh
+        env:
+          INPUT_VERSION: ${{ github.event.inputs.version }}
+          REF_NAME: ${{ github.ref_name }}
+          REF_TYPE: ${{ github.ref_type }}
+        run: |
+          $raw = $env:INPUT_VERSION
+          if (-not $raw -and $env:REF_TYPE -eq "tag") {
+            $raw = $env:REF_NAME.TrimStart('v')
+          }
+          if (-not $raw) {
+            $pub = Get-Content pubspec.yaml -Raw
+            if ($pub -match '(?m)^version:\s*([0-9]+\.[0-9]+\.[0-9]+)') { $raw = $Matches[1] }
+          }
+          if ($raw -notmatch '^[0-9]+\.[0-9]+\.[0-9]+$') {
+            throw "Invalid semantic version: $raw"
+          }
+          $buildNum = "1"
+          $pub = Get-Content pubspec.yaml -Raw
+          if ($pub -match '(?m)^version:\s*[0-9]+\.[0-9]+\.[0-9]+\+([0-9]+)') { $buildNum = $Matches[1] }
+          "version=$raw" | Out-File -FilePath $env:GITHUB_OUTPUT -Append
+          "build_number=$buildNum" | Out-File -FilePath $env:GITHUB_OUTPUT -Append
+
+      - name: Restore dependencies
+        run: flutter pub get
+
+      - name: Run Golden visual tests (Windows font rasterization)
+        run: flutter test --timeout 60s --tags golden
+
+      - name: Build Windows Release (obfuscated)
+        shell: pwsh
+        env:
+          APP_VERSION: ${{ steps.ver.outputs.version }}
+          BUILD_NUMBER: ${{ steps.ver.outputs.build_number }}
+          REPO: ${{ github.repository }}
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_ANON_KEY: ${{ secrets.SUPABASE_ANON_KEY }}
+        run: |
+          $defines = @(
+            "--build-name=$env:APP_VERSION",
+            "--build-number=$env:BUILD_NUMBER",
+            "--dart-define=APP_VERSION=$env:APP_VERSION",
+            "--dart-define=UPDATE_MANIFEST_URL=https://github.com/$env:REPO/releases/latest/download/latest.json"
+          )
+          if ($env:SUPABASE_URL) { $defines += "--dart-define=SUPABASE_URL=$env:SUPABASE_URL" }
+          if ($env:SUPABASE_ANON_KEY) { $defines += "--dart-define=SUPABASE_ANON_KEY=$env:SUPABASE_ANON_KEY" }
+          flutter build windows --release --obfuscate --split-debug-info=debug-info/windows @defines
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
+      - name: Install Inno Setup 6 & package installer
+        shell: pwsh
+        env:
+          APP_VERSION: ${{ steps.ver.outputs.version }}
+        run: |
+          choco install innosetup --no-progress -y
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          $iscc = (Get-Command ISCC.exe -ErrorAction SilentlyContinue).Source
+          if (-not $iscc) { $iscc = "C:\Program Files (x86)\Inno Setup 6\ISCC.exe" }
+          if (-not (Test-Path $iscc)) { throw "ISCC.exe not found after Chocolatey install." }
+          & $iscc "/DMyAppVersion=$env:APP_VERSION" "scripts\classico_pro.iss"
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          New-Item -ItemType Directory -Force -Path dist-win | Out-Null
+          Copy-Item "Output\Classico-Pro-Setup-$env:APP_VERSION.exe" dist-win\
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: windows-installer
+          path: dist-win/*.exe
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: windows-debug-symbols
+          path: debug-info/windows/*
+          retention-days: 90
+
+  build-android:
+    name: Build Android APKs (--split-per-abi)
+    needs: verify
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: ${{ env.JAVA_VERSION }}
+          cache: gradle
+
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          cache: true
+
+      - name: Resolve and validate version
+        id: ver
+        env:
+          INPUT_VERSION: ${{ github.event.inputs.version }}
+          REF_NAME: ${{ github.ref_name }}
+          REF_TYPE: ${{ github.ref_type }}
+        run: |
+          RAW="$INPUT_VERSION"
+          if [ -z "$RAW" ] && [ "$REF_TYPE" = "tag" ]; then
+            RAW="${REF_NAME#v}"
+          fi
+          if [ -z "$RAW" ]; then
+            RAW="$(grep -E '^version:' pubspec.yaml | head -n1 | sed -E 's/^version:[[:space:]]*([0-9]+\.[0-9]+\.[0-9]+).*/\1/')"
+          fi
+          if ! echo "$RAW" | grep -Eq '^[0-9]+\.[0-9]+\.[0-9]+$'; then
+            echo "::error::Invalid semantic version: $RAW"
+            exit 1
+          fi
+          BUILD_NUM="$(grep -E '^version:' pubspec.yaml | head -n1 | sed -nE 's/^version:[[:space:]]*[0-9]+\.[0-9]+\.[0-9]+\+([0-9]+).*/\1/p')"
+          [ -z "$BUILD_NUM" ] && BUILD_NUM="1"
+          echo "version=$RAW" >> "$GITHUB_OUTPUT"
+          echo "build_number=$BUILD_NUM" >> "$GITHUB_OUTPUT"
+
+      - name: Restore dependencies
+        run: flutter pub get
+
+      - name: Configure Release Keystore (required for release tags)
+        env:
+          REF_TYPE: ${{ github.ref_type }}
+          KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          if [ -n "$KEYSTORE_BASE64" ] && [ -n "$KEYSTORE_PASSWORD" ] && [ -n "$KEY_ALIAS" ] && [ -n "$KEY_PASSWORD" ]; then
+            printf '%s' "$KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/classico-release.jks"
+            python3 - <<'PY'
+          import os
+          def esc(v):
+              return v.replace("\\", "\\\\").replace("\n", "").replace("\r", "")
+          path = os.path.join(os.environ["RUNNER_TEMP"], "classico-release.jks")
+          with open("android/key.properties", "w", encoding="utf-8") as f:
+              f.write(f"storeFile={esc(path)}\n")
+              f.write(f"storePassword={esc(os.environ['KEYSTORE_PASSWORD'])}\n")
+              f.write(f"keyAlias={esc(os.environ['KEY_ALIAS'])}\n")
+              f.write(f"keyPassword={esc(os.environ['KEY_PASSWORD'])}\n")
+          PY
+            echo "Release keystore configured."
+          elif [ "$REF_TYPE" = "tag" ]; then
+            echo "::error::ANDROID_KEYSTORE_* secrets are REQUIRED on release tags to prevent debug-signed APKs!"
+            exit 1
+          else
+            echo "::warning::ANDROID_KEYSTORE_* secrets missing; debug signing allowed ONLY on manual non-tag dry runs."
+          fi
+
+      - name: Build Android APKs (obfuscated)
+        env:
+          APP_VERSION: ${{ steps.ver.outputs.version }}
+          BUILD_NUMBER: ${{ steps.ver.outputs.build_number }}
+          REPO: ${{ github.repository }}
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_ANON_KEY: ${{ secrets.SUPABASE_ANON_KEY }}
+        run: |
+          DEFINES=(
+            "--build-name=$APP_VERSION"
+            "--build-number=$BUILD_NUMBER"
+            "--dart-define=APP_VERSION=$APP_VERSION"
+            "--dart-define=UPDATE_MANIFEST_URL=https://github.com/$REPO/releases/latest/download/latest.json"
+          )
+          [ -n "$SUPABASE_URL" ] && DEFINES+=("--dart-define=SUPABASE_URL=$SUPABASE_URL")
+          [ -n "$SUPABASE_ANON_KEY" ] && DEFINES+=("--dart-define=SUPABASE_ANON_KEY=$SUPABASE_ANON_KEY")
+          flutter build apk --release --split-per-abi --obfuscate --split-debug-info=debug-info/android "${DEFINES[@]}"
+          mkdir -p dist-apk
+          cp build/app/outputs/flutter-apk/app-arm64-v8a-release.apk "dist-apk/Classico-Pro-$APP_VERSION-arm64-v8a.apk"
+          cp build/app/outputs/flutter-apk/app-armeabi-v7a-release.apk "dist-apk/Classico-Pro-$APP_VERSION-armeabi-v7a.apk"
+          cp build/app/outputs/flutter-apk/app-x86_64-release.apk "dist-apk/Classico-Pro-$APP_VERSION-x86_64.apk"
+
+      - name: Scrub temporary signing files
+        if: always()
+        run: rm -f "$RUNNER_TEMP/classico-release.jks" android/key.properties
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: android-apks
+          path: dist-apk/*.apk
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: android-debug-symbols
+          path: debug-info/android/*
+          retention-days: 90
+
+  publish-release:
+    name: Generate latest.json & Publish GitHub Release
+    needs: [build-windows, build-android]
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: windows-installer
+          path: dist
+
+      - uses: actions/download-artifact@v4
+        with:
+          name: android-apks
+          path: dist
+
+      - name: Generate latest.json with SHA-256 checksums
+        env:
+          TAG: ${{ github.ref_name }}
+          REPO: ${{ github.repository }}
+          MIN_SUPPORTED: ${{ github.event.inputs.min_supported_version }}
+        run: |
+          python3 - <<'PY'
+          import hashlib, json, os, datetime
+          tag = os.environ["TAG"]
+          ver = tag.removeprefix("v")
+          repo = os.environ["REPO"]
+          min_sup = os.environ.get("MIN_SUPPORTED", "").strip() or None
+          base = f"https://github.com/{repo}/releases/download/{tag}"
+
+          def meta(fname):
+              path = os.path.join("dist", fname)
+              h = hashlib.sha256()
+              with open(path, "rb") as f:
+                  for chunk in iter(lambda: f.read(1 << 20), b""):
+                      h.update(chunk)
+              return {
+                  "file_name": fname,
+                  "url": f"{base}/{fname}",
+                  "sha256": h.hexdigest(),
+                  "size_bytes": os.path.getsize(path),
+              }
+
+          win_name = f"Classico-Pro-Setup-{ver}.exe"
+          manifest = {
+              "version": ver,
+              "min_supported_version": min_sup,
+              "published_at": datetime.datetime.now(datetime.timezone.utc).isoformat(),
+              "notes": f"Classico Pro {tag}",
+              "windows": meta(win_name) if os.path.exists(os.path.join("dist", win_name)) else None,
+              "android": {
+                  abi: meta(f"Classico-Pro-{ver}-{abi}.apk")
+                  for abi in ("arm64-v8a", "armeabi-v7a", "x86_64")
+                  if os.path.exists(os.path.join("dist", f"Classico-Pro-{ver}-{abi}.apk"))
+              },
+          }
+          with open("dist/latest.json", "w", encoding="utf-8") as f:
+              json.dump(manifest, f, ensure_ascii=False, indent=2)
+          PY
+
+      - uses: softprops/action-gh-release@v2
+        with:
+          files: dist/*
+          generate_release_notes: true

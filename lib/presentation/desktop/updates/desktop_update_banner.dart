@@ -1,0 +1,264 @@
+import 'dart:async';
+
+import 'package:classico_pro/core/icons/app_icons.dart';
+import 'package:classico_pro/core/theme/app_tokens.dart';
+import 'package:classico_pro/core/theme/app_typography.dart';
+import 'package:classico_pro/core/ui_services/toast_service.dart';
+import 'package:classico_pro/core/updates/update_controller.dart';
+import 'package:classico_pro/core/updates/update_models.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+/// Non-intrusive Desktop banner surfaced when an update is available,
+/// downloading, or ready to install. Never forces restart during active rooms.
+class DesktopUpdateBanner extends ConsumerWidget {
+  const DesktopUpdateBanner({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final UpdateState update = ref.watch(updateProvider);
+    if (!update.shouldShowBanner) return const SizedBox.shrink();
+
+    final AppTokens tokens = AppTokens.of(context);
+    final Color accent = update.isForced
+        ? tokens.danger
+        : (tokens.isDark ? tokens.accent : tokens.accentStrong);
+    final Color bg = update.isForced ? tokens.dangerSoft : tokens.accentSoft;
+    final String versionLabel = update.manifest?.version.toString() ?? '';
+
+    return Semantics(
+      liveRegion: true,
+      child: Material(
+        color: tokens.surface,
+        child: Container(
+          padding: const EdgeInsetsDirectional.symmetric(
+            horizontal: 16,
+            vertical: 8,
+          ),
+          decoration: BoxDecoration(
+            color: bg,
+            border: Border(bottom: BorderSide(color: accent)),
+          ),
+        child: Row(
+          children: <Widget>[
+            AppIcons.build(
+              update.isForced ? AppIcons.shieldWarning : AppIcons.download,
+              size: 18,
+              color: accent,
+            ),
+            const SizedBox(width: 10),
+            Expanded(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: <Widget>[
+                  Text(
+                    update.statusMessage ?? 'يتوفر تحديث جديد $versionLabel',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      color: tokens.textPrimary,
+                      fontWeight: FontWeight.w700,
+                      fontSize: 12,
+                    ),
+                  ),
+                  if (update.phase == UpdatePhase.downloading) ...<Widget>[
+                    const SizedBox(height: 4),
+                    LinearProgressIndicator(
+                      value: update.progress,
+                      semanticsLabel: 'تقدم تنزيل التحديث',
+                      semanticsValue: update.progress == null
+                          ? null
+                          : '${(update.progress! * 100).round()}%',
+                    ),
+                  ],
+                ],
+              ),
+            ),
+            const SizedBox(width: 10),
+            if (update.phase == UpdatePhase.available)
+              FilledButton(
+                onPressed: () =>
+                    unawaited(ref.read(updateProvider.notifier).downloadAvailable()),
+                child: const Text('تنزيل التحديث'),
+              ),
+            if (update.phase == UpdatePhase.readyToInstall)
+              FilledButton(
+                onPressed: () => unawaited(_handleInstall(context, ref, update)),
+                child: const Text('تثبيت الآن'),
+              ),
+            if (update.phase == UpdatePhase.downloading)
+              TextButton(
+                style: TextButton.styleFrom(foregroundColor: accent),
+                onPressed: () =>
+                    ref.read(updateProvider.notifier).cancelDownload(),
+                child: const Text('إلغاء'),
+              ),
+            if (update.phase == UpdatePhase.failed)
+              FilledButton(
+                onPressed: () => unawaited(
+                  update.manifest != null && update.targetAsset != null
+                      ? ref.read(updateProvider.notifier).downloadAvailable()
+                      : ref.read(updateProvider.notifier).checkNow(),
+                ),
+                child: const Text('إعادة المحاولة'),
+              ),
+            if (!update.isForced && update.phase != UpdatePhase.installing) ...<
+              Widget
+            >[
+              const SizedBox(width: 6),
+              TextButton(
+                style: TextButton.styleFrom(foregroundColor: accent),
+                onPressed: () =>
+                    ref.read(updateProvider.notifier).deferAfterShift(),
+                child: const Text('تأجيل لما بعد الوردية'),
+              ),
+            ],
+          ],
+        ),
+      ),
+    ),
+    );
+  }
+
+  Future<void> _handleInstall(
+    BuildContext context,
+    WidgetRef ref,
+    UpdateState update,
+  ) async {
+    final UpdateInstallOutcome outcome = await ref
+        .read(updateProvider.notifier)
+        .installNow(forceWhileActive: false);
+    if (!context.mounted) return;
+    if (outcome == UpdateInstallOutcome.deferredActiveSessions) {
+      ref.read(toastProvider.notifier).warning(
+        'توجد جلسات بلايستيشن نشطة حالياً — تم تأجيل التثبيت لحين انتهاء الوردية.',
+      );
+    } else if (outcome == UpdateInstallOutcome.failed) {
+      ref.read(toastProvider.notifier).error(
+        ref.read(updateProvider).errorMessage ?? 'تعذر تشغيل المثبّت.',
+      );
+    }
+  }
+}
+
+/// Compact update-check card embedded inside `DesktopSystemTab`.
+class DesktopUpdateCard extends ConsumerWidget {
+  const DesktopUpdateCard({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final AppTokens tokens = AppTokens.of(context);
+    final UpdateState update = ref.watch(updateProvider);
+    final String version = ref
+        .watch(appVersionProvider)
+        .maybeWhen(data: (String v) => v, orElse: () => update.currentVersion);
+    final bool busy =
+        update.phase == UpdatePhase.checking ||
+        update.phase == UpdatePhase.downloading ||
+        update.phase == UpdatePhase.installing;
+
+    return Container(
+      padding: const EdgeInsetsDirectional.all(14),
+      decoration: BoxDecoration(
+        color: tokens.surface,
+        borderRadius: BorderRadius.circular(10),
+        border: Border.all(color: tokens.borderSubtle),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: <Widget>[
+          Row(
+            children: <Widget>[
+              AppIcons.build(AppIcons.download, size: 18, color: tokens.accent),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Text(
+                  'التحديثات التلقائية (GitHub Releases)',
+                  style: Theme.of(
+                    context,
+                  ).textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w800),
+                ),
+              ),
+              Directionality(
+                textDirection: TextDirection.ltr,
+                child: Text(
+                  'v$version',
+                  style: AppTypography.tabular(
+                    TextStyle(
+                      color: tokens.textSecondary,
+                      fontWeight: FontWeight.w700,
+                      fontSize: 12,
+                    ),
+                  ),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 8),
+          Text(
+            update.errorMessage ??
+                update.statusMessage ??
+                'يفحص أحدث إصدار كل 6 ساعات بدون استهلاك باقة Supabase.',
+            style: Theme.of(context).textTheme.bodySmall?.copyWith(
+              color: update.errorMessage != null
+                  ? tokens.danger
+                  : tokens.textSecondary,
+            ),
+          ),
+          const SizedBox(height: 10),
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: <Widget>[
+              OutlinedButton.icon(
+                onPressed: busy
+                    ? null
+                    : () => unawaited(
+                        ref.read(updateProvider.notifier).checkNow(),
+                      ),
+                icon: AppIcons.build(AppIcons.refresh, size: 16),
+                label: Text(
+                  update.phase == UpdatePhase.checking
+                      ? 'جاري الفحص...'
+                      : 'فحص التحديثات الآن',
+                ),
+              ),
+              if (update.phase == UpdatePhase.available)
+                FilledButton.icon(
+                  onPressed: () => unawaited(
+                    ref.read(updateProvider.notifier).downloadAvailable(),
+                  ),
+                  icon: AppIcons.build(
+                    AppIcons.download,
+                    size: 16,
+                    color: tokens.onAccent,
+                  ),
+                  label: Text('تنزيل ${update.manifest?.version ?? ''}'),
+                ),
+              if (update.phase == UpdatePhase.readyToInstall ||
+                  (update.phase == UpdatePhase.deferred &&
+                      update.downloadedFilePath != null))
+                FilledButton(
+                  onPressed: busy
+                      ? null
+                      : () async {
+                          final UpdateInstallOutcome res = await ref
+                              .read(updateProvider.notifier)
+                              .installNow();
+                          if (!context.mounted) return;
+                          if (res == UpdateInstallOutcome.deferredActiveSessions) {
+                            ref.read(toastProvider.notifier).warning(
+                              'توجد جلسات أو فواتير صالة مفتوحة — تم تأجيل التثبيت لما بعد الوردية.',
+                            );
+                          }
+                        },
+                  child: const Text('تثبيت الآن'),
+                ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+}

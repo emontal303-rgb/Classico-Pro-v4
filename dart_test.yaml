@@ -1,0 +1,3 @@
+tags:
+  golden:
+    description: Visual golden PNG tests (generated and verified on Windows font rasterization).

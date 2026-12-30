@@ -1,0 +1,94 @@
+# Miscellaneous
+*.class
+*.log
+*.pyc
+*.swp
+*.bak
+*.tmp
+.DS_Store
+Thumbs.db
+desktop.ini
+.atom/
+.build/
+.buildlog/
+.history
+.svn/
+.swiftpm/
+migrate_working_dir/
+
+# Secrets, Environment & Licensing Portal (NEVER COMMIT)
+.env
+.env.*
+!.env.example
+keygen_portal/
+github-token.txt
+*.jks
+*.keystore
+key.properties
+android/key.properties
+service-account*.json
+*.pem
+*.key
+*.p12
+*.pfx
+
+# Local Databases & Compressed Backups
+migration_exports/
+*.cbk.gz
+*.cbk
+*.sqlite
+*.sqlite3
+*.sqlite-*
+*.db
+*.db-wal
+*.db-shm
+*.db-journal
+
+# Supabase local scratch / linked refs
+supabase/.temp/
+supabase/.branches/
+
+# IntelliJ / VS Code / IDE
+*.iml
+*.ipr
+*.iws
+.idea/
+.vscode/
+.kilo/
+
+# Flutter / Dart / Pub
+**/doc/api/
+**/ios/Flutter/.last_build_id
+.dart_tool/
+.flutter-plugins-dependencies
+.pub-cache/
+.pub/
+/build/
+build/
+/coverage/
+.widget_preview/
+
+# Obfuscation & Debug Symbols
+app.*.symbols
+app.*.map.json
+debug-info/
+
+# Build Outputs & Installers
+*.apk
+*.aab
+*.exe
+*.msix
+*.msi
+dist/
+Output/
+
+# Android generated outputs
+/android/app/debug
+/android/app/profile
+/android/app/release
+/android/local.properties
+
+# Web Portal (public_tournament_web/)
+public_tournament_web/node_modules/
+public_tournament_web/dist/
+public_tournament_web/.vite/

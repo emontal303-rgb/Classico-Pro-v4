@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" width="100" height="100">
+    <defs>
+      <linearGradient id="bootGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+        <stop offset="0%" stop-color="#fbbf24" />
+        <stop offset="100%" stop-color="#d97706" />
+      </linearGradient>
+    </defs>
+    <path d="M15,65 L22,42 C24,38 32,32 45,35 L70,40 C80,42 85,50 82,60 L80,68 C78,72 70,72 65,72 L25,72 C18,72 15,68 15,65 Z" fill="url(#bootGrad)" filter="drop-shadow(0 0 6px rgba(251,191,36,0.4))" />
+    <rect x="22" y="72" width="6" height="5" fill="#475569" rx="1" />
+    <rect x="36" y="72" width="6" height="5" fill="#475569" rx="1" />
+    <rect x="50" y="72" width="6" height="5" fill="#475569" rx="1" />
+    <rect x="66" y="72" width="6" height="5" fill="#475569" rx="1" />
+    <rect x="74" y="72" width="6" height="5" fill="#475569" rx="1" />
+    <path d="M30,42 L42,48 M34,39 L46,45 M38,36 L50,42" fill="none" stroke="#fff" stroke-width="2.5" stroke-linecap="round" />
+    <path d="M55,42 Q62,56 75,56" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" />
+  </svg>

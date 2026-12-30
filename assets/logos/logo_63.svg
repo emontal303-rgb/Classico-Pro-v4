@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" width="100" height="100">
+    <defs>
+      <linearGradient id="lionGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+        <stop offset="0%" stop-color="#f59e0b" />
+        <stop offset="100%" stop-color="#7c2d12" />
+      </linearGradient>
+    </defs>
+    <path d="M50,15 C35,15 22,25 22,45 C22,60 30,70 42,78 C35,78 28,75 25,72 C35,85 45,85 50,85 C55,85 65,85 75,72 C72,75 65,78 58,78 C70,70 78,60 78,45 C78,25 65,15 50,15 Z" fill="url(#lionGrad)" filter="drop-shadow(0 0 6px #f59e0b)" />
+    <path d="M40,48 C40,48 45,42 50,45 C55,42 60,48 60,48 L56,58 L44,58 Z" fill="#7c2d12" />
+    <polygon points="50,58 47,54 53,54" fill="#fbbf24" />
+    <circle cx="42" cy="40" r="2.5" fill="#fff" />
+    <circle cx="58" cy="40" r="2.5" fill="#fff" />
+    <path d="M42,20 L45,12 L50,16 L55,12 L58,20 Z" fill="#fbbf24" />
+  </svg>
