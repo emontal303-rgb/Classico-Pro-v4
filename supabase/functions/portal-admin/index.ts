@@ -283,5 +283,43 @@ Deno.serve(async (req: Request) => {
     return jsonResponse({ ok: true, server_now_utc: serverNowIso }, 200, true);
   }
 
+  if (action === "delete_control") {
+    const serial = normalizeSerial(body.device_serial);
+    const confirmSerial = normalizeSerial(body.confirm_serial);
+    if (serial.length < 8 || confirmSerial !== serial) {
+      return jsonResponse({ error: "CONFIRM_SERIAL_MISMATCH" }, 400, true);
+    }
+    const { data: existing } = await admin
+      .from("license_controls")
+      .select("device_serial, tenant_id")
+      .eq("device_serial", serial)
+      .maybeSingle();
+    if (!existing) {
+      return jsonResponse({ error: "Subscription control not found." }, 404, true);
+    }
+    // Remove subordinate grants linked to this master serial first.
+    await admin.from("linked_device_grants").delete().eq("master_serial", serial);
+    // Delete the control record from license_controls permanently.
+    const { error: delErr } = await admin
+      .from("license_controls")
+      .delete()
+      .eq("device_serial", serial);
+    if (delErr) {
+      return jsonResponse({ error: safeErrorMessage(delErr.message, "Delete failed.") }, 400, true);
+    }
+    // Mark tenant revoked/inactive so revoked devices cannot keep syncing.
+    if (existing.tenant_id) {
+      await admin
+        .from("tenants")
+        .update({ license_status: "revoked", updated_at: serverNowIso })
+        .eq("id", existing.tenant_id);
+      await admin
+        .from("tenant_devices")
+        .update({ is_active: false, bound_public_key: null, updated_at: serverNowIso })
+        .eq("tenant_id", existing.tenant_id);
+    }
+    return jsonResponse({ ok: true, deleted_serial: serial, server_now_utc: serverNowIso }, 200, true);
+  }
+
   return jsonResponse({ error: "Unsupported action." }, 400, true);
 });
