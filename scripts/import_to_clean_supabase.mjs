@@ -129,6 +129,7 @@ function loadWorkItems(args) {
       const backups = readJsonStripBom(backupsPath);
       for (const b of backups) {
         const mid = String(b.machine_id || b.device_id || b.id || '').trim();
+        if (!mid || mid.startsWith('shared_users_')) continue;
         const rawData = typeof b.data === 'string' ? JSON.parse(b.data) : (b.data || b.backup_data || {});
         items.push({
           label: `cloud:${mid}`,

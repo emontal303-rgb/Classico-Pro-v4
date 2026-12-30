@@ -10,6 +10,7 @@ import 'package:classico_pro/core/theme/app_tokens.dart';
 import 'package:classico_pro/core/theme/app_typography.dart';
 import 'package:classico_pro/core/ui_services/toast_service.dart';
 import 'package:classico_pro/presentation/mobile/licensing/mobile_license_activation_card.dart';
+import 'package:classico_pro/presentation/mobile/settings/mobile_import_backup_button.dart';
 import 'package:classico_pro/presentation/mobile/updates/mobile_update_banner.dart';
 import 'package:fl_chart/fl_chart.dart';
 import 'package:flutter/material.dart';
@@ -303,6 +304,8 @@ class _MobileSystemTabState extends ConsumerState<MobileSystemTab> {
             label: const Text('حفظ نسخة احتياطية (.cbk.gz)'),
           ),
         ),
+        const SizedBox(height: 8),
+        MobileImportBackupButton(enabled: isAdmin && !state.isBusy),
         const MobileUpdateCard(),
         if (state.statusMessage != null) ...<Widget>[
           const SizedBox(height: 8),

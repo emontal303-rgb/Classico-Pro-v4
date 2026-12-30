@@ -78,7 +78,7 @@ BEGIN
     -- 1. Idempotency check (safe replay of previously committed mutations)
     IF EXISTS (
       SELECT 1 FROM public.processed_mutations pm
-      WHERE pm.tenant_id = v_tenant_id AND pm.mutation_id = v_mutation_id
+      WHERE pm.tenant_id = v_tenant_id AND pm.mutation_id = v_mutation_id::uuid
     ) THEN
       v_results := v_results || jsonb_build_object(
         'mutation_id', v_mutation_id,
@@ -243,7 +243,7 @@ BEGIN
       INSERT INTO public.processed_mutations (tenant_id, mutation_id, entity_type, result_json)
       VALUES (
         v_tenant_id,
-        v_mutation_id,
+        v_mutation_id::uuid,
         v_entity_type,
         jsonb_build_object('ok', TRUE, 'operation', v_operation)
       );

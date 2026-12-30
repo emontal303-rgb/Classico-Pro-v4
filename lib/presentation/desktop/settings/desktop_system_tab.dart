@@ -6,6 +6,7 @@ import 'package:classico_pro/core/settings/system_admin_controller.dart';
 import 'package:classico_pro/core/theme/app_tokens.dart';
 import 'package:classico_pro/core/theme/app_typography.dart';
 import 'package:classico_pro/core/ui_services/toast_service.dart';
+import 'package:classico_pro/presentation/desktop/settings/desktop_import_backup_button.dart';
 import 'package:classico_pro/presentation/desktop/updates/desktop_update_banner.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -156,6 +157,7 @@ class _DesktopSystemTabState extends ConsumerState<DesktopSystemTab> {
                     icon: AppIcons.build(AppIcons.download, size: 16, color: tokens.onAccent),
                     label: const Text('حفظ نسخة احتياطية الآن (.cbk.gz)'),
                   ),
+                  DesktopImportBackupButton(enabled: canWrite && !state.isBusy),
                 ],
               ),
               const SizedBox(height: 10),

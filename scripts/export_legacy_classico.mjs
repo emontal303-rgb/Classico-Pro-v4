@@ -24,6 +24,9 @@ const LEGACY_TABLES = [
   'cloud_backups',
   'subscription_keys',
   'subscription_logs',
+  'profiles',
+  'devices',
+  'payment_requests',
 ];
 
 function parseArgs(argv) {

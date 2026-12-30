@@ -3,12 +3,15 @@ import 'dart:io';
 
 import 'package:classico_pro/core/backup/backup_engine.dart';
 import 'package:classico_pro/core/backup/backup_models.dart';
+import 'package:classico_pro/core/backup/legacy_v3_importer.dart';
+import 'package:classico_pro/core/backup/legacy_v3_transform.dart';
 import 'package:classico_pro/core/database/app_database.dart';
 import 'package:classico_pro/core/database/app_database_provider.dart';
 import 'package:classico_pro/core/maintenance/cache_cleaner_models.dart';
 import 'package:classico_pro/core/maintenance/smart_cache_cleaner.dart';
 import 'package:classico_pro/core/operations/auth_controller.dart';
 import 'package:classico_pro/core/security/access_control_service.dart';
+import 'package:classico_pro/core/security/license_service.dart';
 import 'package:classico_pro/core/security/rbac_catalog.dart';
 import 'package:classico_pro/core/security/staff_session.dart';
 import 'package:classico_pro/core/sync/sync_controller.dart';
@@ -238,6 +241,60 @@ class SystemAdminController extends Notifier<SystemAdminState> {
         errorMessage: 'فشلت الاستعادة: $e',
       );
       return e.toString();
+    }
+  }
+
+  /// Imports a user-selected backup file from local storage:
+  /// - `.cbk.gz` (Classico Pro v4 compressed backup) -> [BackupEngine.restoreFromFile]
+  /// - `.json` (Legacy Classico V3 `database.json`) -> [LegacyV3Importer.importFromFile]
+  Future<({String? summary, String? error})> importLocalBackupFile(
+    File file,
+  ) async {
+    final StaffSession? session = _staff;
+    if (session == null || !session.isAdmin) {
+      return (summary: null, error: 'الاستيراد متاح للمدير فقط.');
+    }
+    state = state.copyWith(isBusy: true, clearError: true, clearStatus: true);
+    try {
+      final String lower = file.path.toLowerCase();
+      final BackupEngine engine = await _backupEngine();
+      if (lower.endsWith('.json')) {
+        final Directory support = await getApplicationSupportDirectory();
+        final LegacyV3Importer importer = LegacyV3Importer(
+          db: _db,
+          backupEngine: engine,
+          brandingRootDir: support,
+        );
+        final LegacyV3ImportReport rep = await importer.importFromFile(
+          file: file,
+          targetSerial: ref.read(licenseProvider).deviceSerial,
+          currentTenantId: session.tenantId,
+        );
+        final String summary = rep.toArabicSummary();
+        ref.read(authProvider.notifier).logout();
+        await ref.read(authProvider.notifier).hydrate();
+        if (ref.mounted) {
+          state = state.copyWith(isBusy: false, statusMessage: summary);
+        }
+        return (summary: summary, error: null);
+      }
+
+      final RestoreResult res = await engine.restoreFromFile(file);
+      await refresh();
+      final String summary =
+          'تمت استعادة النسخة بنجاح (${res.restoredRecords} سجل).';
+      if (ref.mounted) {
+        state = state.copyWith(isBusy: false, statusMessage: summary);
+      }
+      return (summary: summary, error: null);
+    } on Exception catch (e) {
+      final String msg = 'فشل استيراد النسخة: $e';
+      if (ref.mounted) state = state.copyWith(isBusy: false, errorMessage: msg);
+      return (summary: null, error: msg);
+    } on StateError catch (e) {
+      final String msg = e.message;
+      if (ref.mounted) state = state.copyWith(isBusy: false, errorMessage: msg);
+      return (summary: null, error: msg);
     }
   }
 
