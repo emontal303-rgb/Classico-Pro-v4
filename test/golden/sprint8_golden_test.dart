@@ -10,6 +10,7 @@ import 'package:classico_pro/core/security/rbac_catalog.dart';
 import 'package:classico_pro/core/security/secure_kv_store.dart';
 import 'package:classico_pro/core/security/staff_session.dart';
 import 'package:classico_pro/core/ui_services/connectivity_service.dart';
+import 'package:classico_pro/core/updates/update_controller.dart';
 import 'package:drift/drift.dart' show driftRuntimeOptions;
 import 'package:drift/native.dart';
 import 'package:flutter/material.dart';
@@ -100,6 +101,8 @@ Future<ProviderContainer> _makeGoldenContainer({
       activeStaffSessionProvider.overrideWith(() => _GoldenStaffNotifier(admin)),
       themeModeProvider.overrideWith(() => _FixedThemeNotifier(themeMode)),
       connectivityProvider.overrideWith(_FixedConnectivityNotifier.new),
+      // Pin app version so release bumps never drift golden snapshots.
+      appVersionProvider.overrideWith((Ref ref) async => '0.1.0'),
       secureKvStoreProvider.overrideWithValue(vault),
       hardwareIdServiceProvider.overrideWithValue(
         HardwareIdService(rawEntropyOverride: () async => 'GOLDEN-TEST-HW'),
