@@ -249,12 +249,18 @@ void main() {
     final TournamentDetailVm fd = c.read(tournamentsProvider).selectedDetail!;
     expect(fd.players.first.paymentStatus, 'free');
 
-    // 9. B&W Crowning PDF builds cleanly
+    // 9. B&W Crowning PDF builds cleanly with real Cairo TTF (no Arabic font fallback warnings)
+    final pw.Font regularFont = pw.Font.ttf(
+      ByteData.sublistView(File('assets/fonts/Cairo-Regular.ttf').readAsBytesSync()),
+    );
+    final pw.Font boldFont = pw.Font.ttf(
+      ByteData.sublistView(File('assets/fonts/Cairo-Bold.ttf').readAsBytesSync()),
+    );
     final Uint8List pdfBytes = await TournamentPdfBuilder.buildCrowningPdf(
       businessName: 'Classico Test',
       detail: d,
-      regularFontOverride: pw.Font.helvetica(),
-      boldFontOverride: pw.Font.helveticaBold(),
+      regularFontOverride: regularFont,
+      boldFontOverride: boldFont,
     );
     expect(pdfBytes.length, greaterThan(500));
     expect(String.fromCharCodes(pdfBytes.take(4)), '%PDF');

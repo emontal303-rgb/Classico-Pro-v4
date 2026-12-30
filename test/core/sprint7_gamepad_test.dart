@@ -1,3 +1,4 @@
+import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:classico_pro/core/gamepad/gamepad_models.dart';
@@ -75,11 +76,17 @@ void main() {
       overallScore: 93,
       skippedSteps: const <String>[],
     );
+    final pw.Font regularFont = pw.Font.ttf(
+      ByteData.sublistView(File('assets/fonts/Cairo-Regular.ttf').readAsBytesSync()),
+    );
+    final pw.Font boldFont = pw.Font.ttf(
+      ByteData.sublistView(File('assets/fonts/Cairo-Bold.ttf').readAsBytesSync()),
+    );
     final Uint8List bytes = await GamepadPdfBuilder.buildCertificatePdf(
       businessName: 'Classico Test',
       card: card,
-      regularFontOverride: pw.Font.helvetica(),
-      boldFontOverride: pw.Font.helveticaBold(),
+      regularFontOverride: regularFont,
+      boldFontOverride: boldFont,
     );
     expect(bytes.length, greaterThan(500));
     expect(String.fromCharCodes(bytes.take(4)), '%PDF');
