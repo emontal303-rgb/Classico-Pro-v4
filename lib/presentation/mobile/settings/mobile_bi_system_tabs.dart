@@ -3,11 +3,11 @@ import 'package:classico_pro/core/icons/app_icons.dart';
 import 'package:classico_pro/core/security/staff_session.dart';
 import 'package:classico_pro/core/settings/analytics_controller.dart';
 import 'package:classico_pro/core/settings/branch_scope_controller.dart';
-import 'package:classico_pro/core/settings/identity_pricing_controller.dart';
 import 'package:classico_pro/core/settings/system_admin_controller.dart';
 import 'package:classico_pro/core/theme/app_tokens.dart';
 import 'package:classico_pro/core/theme/app_typography.dart';
-import 'package:classico_pro/core/ui_services/toast_service.dart';
+import 'package:classico_pro/presentation/mobile/settings/mobile_backups_panel.dart';
+import 'package:classico_pro/presentation/mobile/settings/mobile_identity_card.dart';
 import 'package:classico_pro/presentation/mobile/settings/mobile_import_backup_button.dart';
 import 'package:classico_pro/presentation/mobile/updates/mobile_update_banner.dart';
 import 'package:fl_chart/fl_chart.dart';
@@ -123,90 +123,6 @@ class _MobileAnalyticsTabState extends ConsumerState<MobileAnalyticsTab> {
   }
 }
 
-class MobileIdentityTab extends ConsumerStatefulWidget {
-  const MobileIdentityTab({super.key});
-
-  @override
-  ConsumerState<MobileIdentityTab> createState() => _MobileIdentityTabState();
-}
-
-class _MobileIdentityTabState extends ConsumerState<MobileIdentityTab> {
-  final TextEditingController _nameCtrl = TextEditingController();
-
-  @override
-  void initState() {
-    super.initState();
-    Future<void>.microtask(() async {
-      await ref.read(identityPricingProvider.notifier).refresh();
-      if (mounted) {
-        _nameCtrl.text = ref.read(identityPricingProvider).businessName;
-      }
-    });
-  }
-
-  @override
-  void dispose() {
-    _nameCtrl.dispose();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final AppTokens tokens = AppTokens.of(context);
-    final IdentityPricingState state = ref.watch(identityPricingProvider);
-    final bool readOnly = ref.watch(branchScopeProvider).isReadOnlyView;
-    return ListView(
-      padding: const EdgeInsetsDirectional.all(14),
-      children: <Widget>[
-        TextField(
-          controller: _nameCtrl,
-          enabled: !readOnly,
-          decoration: const InputDecoration(labelText: 'اسم النشاط التجاري'),
-        ),
-        const SizedBox(height: 8),
-        SizedBox(
-          height: 48,
-          child: FilledButton(
-            onPressed: readOnly
-                ? null
-                : () async {
-              final err = await ref
-                  .read(identityPricingProvider.notifier)
-                  .updateBusinessName(_nameCtrl.text);
-              if (!mounted) return;
-              if (err != null) {
-                ref.read(toastProvider.notifier).error(err);
-              } else {
-                ref.read(toastProvider.notifier).success('تم حفظ اسم النشاط.');
-              }
-            },
-            child: const Text('حفظ الاسم'),
-          ),
-        ),
-        const SizedBox(height: 14),
-        Text('فئات تسعير الأجهزة', style: Theme.of(context).textTheme.titleMedium),
-        const SizedBox(height: 6),
-        for (final pt in state.pricingTypes)
-          Card(
-            margin: const EdgeInsetsDirectional.only(bottom: 6),
-            child: ListTile(
-              title: Text(pt.name, style: const TextStyle(fontWeight: FontWeight.w700)),
-              trailing: Directionality(
-                textDirection: TextDirection.ltr,
-                child: Text(
-                  Money.fromPiasters(pt.hourlyRatePiasters).formatEgp(),
-                  style: AppTypography.tabular(
-                    TextStyle(color: tokens.accent, fontWeight: FontWeight.w800),
-                  ),
-                ),
-              ),
-            ),
-          ),
-      ],
-    );
-  }
-}
-
 class MobileSystemTab extends ConsumerStatefulWidget {
   const MobileSystemTab({super.key});
 
@@ -243,6 +159,7 @@ class _MobileSystemTabState extends ConsumerState<MobileSystemTab> {
     return ListView(
       padding: const EdgeInsetsDirectional.all(14),
       children: <Widget>[
+        MobileIdentityCard(canEdit: canEdit),
         for (final t in _toggles)
           SwitchListTile(
             secondary: Container(
@@ -305,6 +222,7 @@ class _MobileSystemTabState extends ConsumerState<MobileSystemTab> {
         ),
         const SizedBox(height: 8),
         MobileImportBackupButton(enabled: canEdit && !state.isBusy),
+        MobileBackupsPanel(canEdit: canEdit),
         const MobileUpdateCard(),
         if (state.errorMessage != null) ...<Widget>[
           const SizedBox(height: 8),

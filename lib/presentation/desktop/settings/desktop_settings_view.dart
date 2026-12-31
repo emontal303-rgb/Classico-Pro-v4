@@ -11,7 +11,6 @@ import 'package:classico_pro/core/theme/app_tokens.dart';
 import 'package:classico_pro/presentation/desktop/settings/desktop_activity_tab.dart';
 import 'package:classico_pro/presentation/desktop/settings/desktop_analytics_tab.dart';
 import 'package:classico_pro/presentation/desktop/settings/desktop_branch_scope_bar.dart';
-import 'package:classico_pro/presentation/desktop/settings/desktop_identity_tab.dart';
 import 'package:classico_pro/presentation/desktop/settings/desktop_journal_tab.dart';
 import 'package:classico_pro/presentation/desktop/settings/desktop_reports_tab.dart';
 import 'package:classico_pro/presentation/desktop/settings/desktop_salaries_tab.dart';
@@ -32,8 +31,7 @@ enum SettingsTab {
   reports('settings_reports', 'التقارير', 'كشوف PDF وExcel التفصيلية', 'المالية والتحليلات', AppIcons.chartBar),
   analytics('settings_analytics', 'ذكاء الأعمال (BI)', '9 مخططات وتحليلات ربحية', 'المالية والتحليلات', AppIcons.chartLine),
   activity('settings_activity', 'سجل النشاط', 'سجل تدقيق غير قابل للتعديل', 'المالية والتحليلات', AppIcons.history),
-  identity('settings_identity', 'الهوية والتسعير', 'الشعار وفئات الأجهزة والأسعار', 'الإعدادات', AppIcons.palette),
-  system('settings_system', 'النظام', 'النسخ الاحتياطية والكاش والتحديثات', 'الإعدادات', AppIcons.sliders),
+  system('settings_system', 'النظام', 'الهوية والشعار والنسخ والكاش والتحديثات', 'الإعدادات', AppIcons.sliders),
   subscription('settings_subscription', 'اشتراكي', 'مفتاح CP1 والأجهزة المرتبطة', 'الحساب', AppIcons.key);
 
   const SettingsTab(
@@ -111,7 +109,6 @@ class _DesktopSettingsViewState extends ConsumerState<DesktopSettingsView> {
         ref.read(activityAuditProvider.notifier).refresh(branchId: branchId);
       case SettingsTab.staff:
       case SettingsTab.salaries:
-      case SettingsTab.identity:
       case SettingsTab.system:
       case SettingsTab.subscription:
         break;
@@ -292,7 +289,6 @@ class _DesktopSettingsViewState extends ConsumerState<DesktopSettingsView> {
                     SettingsTab.reports => const DesktopReportsTab(),
                     SettingsTab.analytics => const DesktopAnalyticsTab(),
                     SettingsTab.activity => const DesktopActivityTab(),
-                    SettingsTab.identity => const DesktopIdentityTab(),
                     SettingsTab.system => const DesktopSystemTab(),
                     SettingsTab.subscription => const DesktopSubscriptionTab(),
                   },

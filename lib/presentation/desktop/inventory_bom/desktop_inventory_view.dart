@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:classico_pro/core/icons/app_icons.dart';
 import 'package:classico_pro/core/operations/inventory_bom_controller.dart';
+import 'package:classico_pro/presentation/desktop/inventory_bom/desktop_device_pricing_tab.dart';
 import 'package:classico_pro/presentation/desktop/inventory_bom/desktop_ingredients_tab.dart';
 import 'package:classico_pro/presentation/desktop/inventory_bom/desktop_menu_tab.dart';
 import 'package:classico_pro/presentation/desktop/inventory_bom/desktop_recipes_tab.dart';
@@ -62,6 +63,11 @@ class _DesktopInventoryViewState extends ConsumerState<DesktopInventoryView> {
                   label: const Text('الوصفات (BOM)'),
                   icon: AppIcons.build(AppIcons.flask, size: 16),
                 ),
+                ButtonSegment<int>(
+                  value: 3,
+                  label: const Text('تسعير الأجهزة'),
+                  icon: AppIcons.build(AppIcons.tag, size: 16),
+                ),
               ],
               selected: <int>{_tabIndex},
               onSelectionChanged: (Set<int> s) =>
@@ -73,7 +79,8 @@ class _DesktopInventoryViewState extends ConsumerState<DesktopInventoryView> {
             child: switch (_tabIndex) {
               0 => DesktopMenuTab(state: st),
               1 => DesktopIngredientsTab(state: st),
-              _ => DesktopRecipesTab(state: st),
+              2 => DesktopRecipesTab(state: st),
+              _ => const DesktopDevicePricingTab(),
             },
           ),
         ],

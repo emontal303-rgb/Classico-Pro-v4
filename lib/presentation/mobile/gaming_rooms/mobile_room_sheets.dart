@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:classico_pro/core/accounting/business_clock.dart';
 import 'package:classico_pro/core/accounting/money.dart';
+import 'package:classico_pro/core/accounting/money_input_formatter.dart';
 import 'package:classico_pro/core/accounting/room_pricing_calculator.dart';
 import 'package:classico_pro/core/database/app_database.dart';
 import 'package:classico_pro/core/icons/app_icons.dart';
@@ -40,10 +41,10 @@ Future<void> showMobileStartRoomSheet(
         final MobileDesignSystem ms = MobileDesignSystem.of(ctx);
         return SafeArea(
           top: false,
-          child: Padding(
+          child: SingleChildScrollView(
             padding: EdgeInsetsDirectional.fromSTEB(
               16,
-              16,
+              12,
               16,
               16 + MediaQuery.of(ctx).viewInsets.bottom,
             ),
@@ -90,7 +91,12 @@ Future<void> showMobileStartRoomSheet(
                   controller: rateCtrl,
                   textDirection: TextDirection.ltr,
                   keyboardType: const TextInputType.numberWithOptions(decimal: true),
-                  decoration: const InputDecoration(labelText: 'سعر الساعة (ج)'),
+                  inputFormatters: const <MoneyTextInputFormatter>[
+                    MoneyTextInputFormatter(),
+                  ],
+                  decoration: const InputDecoration(
+                    labelText: 'سعر الساعة (ج) — يمكنك التعديل يدوياً',
+                  ),
                 ),
                 const SizedBox(height: 8),
                 CheckboxListTile(

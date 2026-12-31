@@ -15,8 +15,7 @@ enum _MobileSettingsSection {
   reports('settings_reports', 'التقارير', 'كشوف PDF وExcel', 'المالية والتقارير', AppIcons.chartBar),
   analytics('settings_analytics', 'التحليلات (BI)', 'مؤشرات الأداء والربحية', 'المالية والتقارير', AppIcons.chartLine),
   activity('settings_activity', 'سجل النشاط', 'سجل العمليات المحمي', 'المالية والتقارير', AppIcons.history),
-  identity('settings_identity', 'الهوية والتسعير', 'الشعار وفئات الأجهزة', 'النظام والاشتراك', AppIcons.palette),
-  system('settings_system', 'النظام', 'النسخ الاحتياطية والكاش', 'النظام والاشتراك', AppIcons.sliders),
+  system('settings_system', 'النظام', 'الهوية والنسخ الاحتياطية والكاش', 'النظام والاشتراك', AppIcons.sliders),
   subscription('settings_subscription', 'اشتراكي', 'مفتاح التفعيل والأجهزة', 'النظام والاشتراك', AppIcons.key);
 
   const _MobileSettingsSection(
@@ -63,7 +62,6 @@ class _MobileSettingsViewState extends ConsumerState<MobileSettingsView> {
       _MobileSettingsSection.reports => tokens.accent,
       _MobileSettingsSection.analytics => tokens.warning,
       _MobileSettingsSection.activity => tokens.textSecondary,
-      _MobileSettingsSection.identity => tokens.purple,
       _MobileSettingsSection.system => tokens.info,
       _MobileSettingsSection.subscription => tokens.success,
     };
@@ -133,7 +131,6 @@ class _MobileSettingsViewState extends ConsumerState<MobileSettingsView> {
               _MobileSettingsSection.reports => const MobileReportsTab(),
               _MobileSettingsSection.analytics => const MobileAnalyticsTab(),
               _MobileSettingsSection.activity => const MobileActivityTab(),
-              _MobileSettingsSection.identity => const MobileIdentityTab(),
               _MobileSettingsSection.system => const MobileSystemTab(),
               _MobileSettingsSection.subscription => const MobileSubscriptionTab(),
             },

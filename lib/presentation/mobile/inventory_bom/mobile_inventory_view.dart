@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:classico_pro/core/operations/inventory_bom_controller.dart';
+import 'package:classico_pro/presentation/mobile/inventory_bom/mobile_device_pricing_tab.dart';
 import 'package:classico_pro/presentation/mobile/inventory_bom/mobile_ingredients_tab.dart';
 import 'package:classico_pro/presentation/mobile/inventory_bom/mobile_menu_tab.dart';
 import 'package:classico_pro/presentation/mobile/inventory_bom/mobile_recipes_tab.dart';
@@ -49,6 +50,7 @@ class _MobileInventoryViewState extends ConsumerState<MobileInventoryView> {
                 ),
               ),
               const ButtonSegment<int>(value: 2, label: Text('الوصفات')),
+              const ButtonSegment<int>(value: 3, label: Text('التسعير')),
             ],
             selected: <int>{_tab},
             onSelectionChanged: (Set<int> s) => setState(() => _tab = s.first),
@@ -58,7 +60,8 @@ class _MobileInventoryViewState extends ConsumerState<MobileInventoryView> {
             child: switch (_tab) {
               0 => MobileMenuTab(state: st),
               1 => MobileIngredientsTab(state: st),
-              _ => MobileRecipesTab(state: st),
+              2 => MobileRecipesTab(state: st),
+              _ => const MobileDevicePricingTab(),
             },
           ),
         ],

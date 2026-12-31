@@ -4,8 +4,10 @@ import 'package:classico_pro/app/app_providers.dart';
 import 'package:classico_pro/core/icons/app_icons.dart';
 import 'package:classico_pro/core/icons/brand_assets.dart';
 import 'package:classico_pro/core/operations/auth_controller.dart';
+import 'package:classico_pro/core/security/biometric_auth_service.dart';
 import 'package:classico_pro/core/theme/app_tokens.dart';
 import 'package:classico_pro/core/theme/app_typography.dart';
+import 'package:classico_pro/presentation/mobile/auth/mobile_biometric_card.dart';
 import 'package:classico_pro/presentation/mobile/theme/mobile_tokens.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -31,7 +33,10 @@ class _MobileAuthGateState extends ConsumerState<MobileAuthGate> {
   @override
   void initState() {
     super.initState();
-    Future<void>.microtask(() => ref.read(authProvider.notifier).hydrate());
+    Future<void>.microtask(() async {
+      await ref.read(authProvider.notifier).hydrate();
+      await ref.read(biometricAuthProvider.notifier).hydrate();
+    });
   }
 
   @override
@@ -182,6 +187,24 @@ class _MobileAuthGateState extends ConsumerState<MobileAuthGate> {
                   ),
                 ),
               ] else ...<Widget>[
+                if (ref.watch(biometricAuthProvider).canPromptLogin) ...<Widget>[
+                  MobileBiometricCard(
+                    userName: ref.watch(biometricAuthProvider).savedUserName ?? '',
+                    isBusy: ref.watch(biometricAuthProvider).isBusy,
+                    errorMessage: ref.watch(biometricAuthProvider).errorMessage,
+                    onPressed: () async {
+                      final bio = ref.read(biometricAuthProvider);
+                      final bool ok = await ref
+                          .read(biometricAuthProvider.notifier)
+                          .authenticate();
+                      if (ok && bio.savedUserId != null && mounted) {
+                        await ref
+                            .read(authProvider.notifier)
+                            .loginWithBiometric(bio.savedUserId!);
+                      }
+                    },
+                  ),
+                ],
                 SegmentedButton<bool>(
                   segments: const <ButtonSegment<bool>>[
                     ButtonSegment<bool>(value: false, label: Text('كلمة المرور')),

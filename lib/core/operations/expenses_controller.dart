@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:classico_pro/core/accounting/accounting_exception.dart';
 import 'package:classico_pro/core/accounting/ledger_account_codes.dart';
 import 'package:classico_pro/core/accounting/posting_service.dart';
@@ -6,6 +8,7 @@ import 'package:classico_pro/core/database/app_database.dart';
 import 'package:classico_pro/core/database/app_database_provider.dart';
 import 'package:classico_pro/core/operations/operations_providers.dart';
 import 'package:classico_pro/core/security/staff_session.dart';
+import 'package:classico_pro/core/settings/reports_controller.dart';
 import 'package:drift/drift.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:uuid/uuid.dart';
@@ -238,6 +241,7 @@ class ExpensesController extends Notifier<ExpensesState> {
       );
     });
     await refresh();
+    unawaited(ref.read(reportsProvider.notifier).refreshIfLoaded());
   }
 
   Future<void> recordQuickWaste({
@@ -257,6 +261,7 @@ class ExpensesController extends Notifier<ExpensesState> {
       notes: notes,
     );
     await refresh();
+    unawaited(ref.read(reportsProvider.notifier).refreshIfLoaded());
   }
 
   /// Admin-only append-only reversal (never deletes expense or stock history).
@@ -298,6 +303,7 @@ class ExpensesController extends Notifier<ExpensesState> {
       reason: reason.trim().isEmpty ? 'إلغاء مصروف بقيد عكسي' : reason.trim(),
     );
     await refresh();
+    unawaited(ref.read(reportsProvider.notifier).refreshIfLoaded());
   }
 }
 

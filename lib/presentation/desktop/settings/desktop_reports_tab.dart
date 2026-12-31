@@ -50,6 +50,19 @@ class _DesktopReportsTabState extends ConsumerState<DesktopReportsTab> {
           crossAxisAlignment: WrapCrossAlignment.center,
           children: <Widget>[
             SizedBox(
+              width: 210,
+              child: TextField(
+                decoration: const InputDecoration(
+                  hintText: 'بحث في البيان...',
+                  isDense: true,
+                  prefixIcon: Icon(AppIcons.search, size: 18),
+                ),
+                onChanged: (String v) => ref
+                    .read(reportsProvider.notifier)
+                    .applyFilter(state.filter.copyWith(search: v)),
+              ),
+            ),
+            SizedBox(
               width: 145,
               child: DropdownButtonFormField<String>(
                 isExpanded: true,

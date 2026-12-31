@@ -6,6 +6,8 @@ import 'package:classico_pro/core/settings/system_admin_controller.dart';
 import 'package:classico_pro/core/theme/app_tokens.dart';
 import 'package:classico_pro/core/theme/app_typography.dart';
 import 'package:classico_pro/core/ui_services/toast_service.dart';
+import 'package:classico_pro/presentation/desktop/settings/desktop_backups_panel.dart';
+import 'package:classico_pro/presentation/desktop/settings/desktop_identity_card.dart';
 import 'package:classico_pro/presentation/desktop/settings/desktop_import_backup_button.dart';
 import 'package:classico_pro/presentation/desktop/settings/desktop_page_visibility_card.dart';
 import 'package:classico_pro/presentation/desktop/updates/desktop_update_banner.dart';
@@ -43,6 +45,9 @@ class _DesktopSystemTabState extends ConsumerState<DesktopSystemTab> {
           _Banner(state.statusMessage!, tokens.success, tokens.successSoft),
         if (state.errorMessage != null)
           _Banner(state.errorMessage!, tokens.danger, tokens.dangerSoft),
+        // 0. Business Identity & Logo (merged from removed Identity tab)
+        DesktopIdentityCard(canWrite: canWrite),
+        const SizedBox(height: 12),
         // 1. Page Visibility Center (7 live-synced toggles with icons)
         DesktopPageVisibilityCard(
           hiddenPages: state.hiddenPages,
@@ -159,6 +164,8 @@ class _DesktopSystemTabState extends ConsumerState<DesktopSystemTab> {
             ],
           ),
         ),
+        const SizedBox(height: 12),
+        DesktopBackupsPanel(canWrite: canWrite),
         const SizedBox(height: 12),
         const DesktopUpdateCard(),
         const SizedBox(height: 12),

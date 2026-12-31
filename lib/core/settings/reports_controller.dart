@@ -96,6 +96,13 @@ class ReportsController extends Notifier<ReportsState> {
   Future<void> resetAll() async {
     await applyFilter(ReportFilter(branchId: state.filter.branchId));
   }
+
+  /// Recomputes report KPI cards silently when already loaded after a
+  /// financial mutation in Expenses or Customers/Credit pages.
+  Future<void> refreshIfLoaded() async {
+    if (state.result == null) return;
+    await applyFilter(state.filter);
+  }
 }
 
 final NotifierProvider<ReportsController, ReportsState> reportsProvider =

@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:classico_pro/core/accounting/accounting_exception.dart';
 import 'package:classico_pro/core/accounting/business_clock.dart';
 import 'package:classico_pro/core/accounting/ledger_account_codes.dart';
@@ -8,6 +10,7 @@ import 'package:classico_pro/core/operations/operations_providers.dart';
 import 'package:classico_pro/core/printing/bw_pdf_builder.dart';
 import 'package:classico_pro/core/printing/print_models.dart';
 import 'package:classico_pro/core/security/staff_session.dart';
+import 'package:classico_pro/core/settings/reports_controller.dart';
 import 'package:drift/drift.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:uuid/uuid.dart';
@@ -202,6 +205,7 @@ class CustomersController extends Notifier<CustomersState> {
       overrideCreditLimit: overrideCreditLimit,
     );
     await refresh();
+    unawaited(ref.read(reportsProvider.notifier).refreshIfLoaded());
   }
 
   Future<void> recordPayment({
@@ -221,6 +225,7 @@ class CustomersController extends Notifier<CustomersState> {
       notes: notes,
     );
     await refresh();
+    unawaited(ref.read(reportsProvider.notifier).refreshIfLoaded());
   }
 
   Future<void> archiveIfZero(String customerId) async {
@@ -271,6 +276,7 @@ class CustomersController extends Notifier<CustomersState> {
       );
     }
     await refresh();
+    unawaited(ref.read(reportsProvider.notifier).refreshIfLoaded());
   }
 
   Future<CustomerStatementDocument> buildStatementDocument(

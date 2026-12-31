@@ -192,6 +192,44 @@ class _MobileReportsTabState extends ConsumerState<MobileReportsTab> {
     return ListView(
       padding: const EdgeInsetsDirectional.all(14),
       children: <Widget>[
+        TextField(
+          decoration: const InputDecoration(
+            hintText: 'بحث في البيان...',
+            isDense: true,
+            prefixIcon: Icon(AppIcons.search, size: 18),
+          ),
+          onChanged: (String v) => ref
+              .read(reportsProvider.notifier)
+              .applyFilter(state.filter.copyWith(search: v)),
+        ),
+        const SizedBox(height: 10),
+        SingleChildScrollView(
+          scrollDirection: Axis.horizontal,
+          child: Row(
+            children: const <(String, String)>[
+              ('all', 'الكل'),
+              ('devices', 'أجهزة'),
+              ('lounge', 'صالة'),
+              ('credit', 'مديونية'),
+              ('expenses', 'مصروفات'),
+              ('salaries', 'رواتب'),
+            ].map(((String, String) e) {
+              final bool selected = state.filter.section == e.$1;
+              return Padding(
+                padding: const EdgeInsetsDirectional.only(end: 6),
+                child: ChoiceChip(
+                  label: Text(e.$2),
+                  selected: selected,
+                  selectedColor: tokens.accentSoft,
+                  onSelected: (_) => ref
+                      .read(reportsProvider.notifier)
+                      .applyFilter(state.filter.copyWith(section: e.$1)),
+                ),
+              );
+            }).toList(growable: false),
+          ),
+        ),
+        const SizedBox(height: 10),
         if (res == null)
           const Center(child: CircularProgressIndicator())
         else ...<Widget>[

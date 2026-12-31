@@ -58,6 +58,55 @@ class ReportsService {
     }
 
     final stmt = await buildReportStatementRows(db, tenantId, filter, maxStatementRows);
+    final String q = filter.search.trim().toLowerCase();
+    List<ReportStatementRowVm> visibleRows = stmt.rows;
+    if (q.isNotEmpty) {
+      visibleRows = stmt.rows
+          .where(
+            (ReportStatementRowVm r) =>
+                r.description.toLowerCase().contains(q) ||
+                r.sectionLabel.toLowerCase().contains(q) ||
+                r.actorName.toLowerCase().contains(q),
+          )
+          .toList(growable: false);
+      psRev = 0;
+      loungeRev = 0;
+      creditCol = 0;
+      expenses = 0;
+      salaries = 0;
+      int running = 0;
+      final List<ReportStatementRowVm> recomputed = <ReportStatementRowVm>[];
+      for (final ReportStatementRowVm r in visibleRows) {
+        if (r.sectionLabel.contains('أجهزة')) {
+          psRev += r.signedAmountPiasters;
+        } else if (r.sectionLabel.contains('صالة')) {
+          loungeRev += r.signedAmountPiasters;
+        } else if (r.sectionLabel.contains('مديونية') ||
+            r.sectionLabel.contains('سداد')) {
+          creditCol += r.signedAmountPiasters;
+        } else if (r.sectionLabel.contains('مصروف')) {
+          expenses += r.signedAmountPiasters.abs();
+        } else if (r.sectionLabel.contains('رواتب') ||
+            r.sectionLabel.contains('موظف')) {
+          salaries += r.signedAmountPiasters.abs();
+        }
+        running += r.signedAmountPiasters;
+        recomputed.add(
+          ReportStatementRowVm(
+            id: r.id,
+            occurredAtUtc: r.occurredAtUtc,
+            sectionLabel: r.sectionLabel,
+            description: r.description,
+            actorName: r.actorName,
+            branchName: r.branchName,
+            signedAmountPiasters: r.signedAmountPiasters,
+            runningBalancePiasters: running,
+          ),
+        );
+      }
+      visibleRows = recomputed;
+      netProfit = psRev + loungeRev - expenses - salaries;
+    }
     sw.stop();
     return ReportSummaryResult(
       psRevenuePiasters: psRev,
@@ -66,7 +115,7 @@ class ReportsService {
       expensesPiasters: expenses,
       salariesPiasters: salaries,
       netProfitPiasters: netProfit,
-      statementRows: stmt.rows,
+      statementRows: visibleRows,
       elapsedMs: sw.elapsedMilliseconds,
       isStatementTruncated: stmt.truncated,
     );

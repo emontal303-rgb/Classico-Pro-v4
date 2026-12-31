@@ -331,6 +331,19 @@ class AuthController extends Notifier<AuthGateState> {
     }
   }
 
+  Future<bool> loginWithBiometric(String userId) async {
+    final UserRow? user = await (_db.select(_db.users)
+          ..where(($UsersTable t) => t.id.equals(userId) & t.isActive.equals(true) & t.deletedAt.isNull()))
+        .getSingleOrNull();
+    if (user == null) {
+      if (ref.mounted) state = state.copyWith(errorMessage: 'الحساب غير نشط أو غير موجود.');
+      return false;
+    }
+    ref.read(activeStaffSessionProvider.notifier).setSession(await _toStaffSession(user));
+    if (ref.mounted) state = state.copyWith(isBusy: false, clearError: true);
+    return true;
+  }
+
   void clearError() => state = state.copyWith(clearError: true);
 
   void logout() {

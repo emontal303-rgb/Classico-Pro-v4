@@ -10,6 +10,7 @@ class ReportFilter {
     this.pricingGroup = 'all',
     this.staffUserId,
     this.branchId,
+    this.search = '',
   });
 
   final DateTime? fromUtc;
@@ -18,6 +19,7 @@ class ReportFilter {
   final String pricingGroup;
   final String? staffUserId;
   final String? branchId;
+  final String search;
 
   ReportFilter copyWith({
     DateTime? fromUtc,
@@ -30,6 +32,7 @@ class ReportFilter {
     bool clearStaff = false,
     String? branchId,
     bool clearBranch = false,
+    String? search,
   }) => ReportFilter(
     fromUtc: clearFrom ? null : (fromUtc ?? this.fromUtc),
     toUtc: clearTo ? null : (toUtc ?? this.toUtc),
@@ -37,6 +40,7 @@ class ReportFilter {
     pricingGroup: pricingGroup ?? this.pricingGroup,
     staffUserId: clearStaff ? null : (staffUserId ?? this.staffUserId),
     branchId: clearBranch ? null : (branchId ?? this.branchId),
+    search: search ?? this.search,
   );
 }
 
