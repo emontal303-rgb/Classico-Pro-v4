@@ -6,6 +6,7 @@ import 'package:classico_pro/core/theme/app_typography.dart';
 import 'package:classico_pro/core/ui_services/toast_service.dart';
 import 'package:classico_pro/core/updates/update_controller.dart';
 import 'package:classico_pro/core/updates/update_models.dart';
+import 'package:classico_pro/presentation/mobile/updates/mobile_update_prompt_sheet.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -15,6 +16,21 @@ class MobileUpdateBanner extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    ref.listen<UpdateState>(updateProvider, (UpdateState? prev, UpdateState next) {
+      final String? ver = next.manifest?.version.toString();
+      if (next.phase == UpdatePhase.available &&
+          ver != null &&
+          ver.isNotEmpty &&
+          MobileUpdatePromptSheet.lastPromptedVersion != ver &&
+          !next.bannerDismissed) {
+        MobileUpdatePromptSheet.lastPromptedVersion = ver;
+        WidgetsBinding.instance.addPostFrameCallback((Duration _) {
+          if (context.mounted) {
+            unawaited(MobileUpdatePromptSheet.show(context, force: next.isForced));
+          }
+        });
+      }
+    });
     final UpdateState update = ref.watch(updateProvider);
     if (!update.shouldShowBanner) return const SizedBox.shrink();
 
@@ -223,7 +239,19 @@ class MobileUpdateCard extends ConsumerWidget {
                 child: OutlinedButton.icon(
                   onPressed: busy
                       ? null
-                      : () => unawaited(ref.read(updateProvider.notifier).checkNow()),
+                      : () => unawaited(() async {
+                          MobileUpdatePromptSheet.lastPromptedVersion = null;
+                          await ref.read(updateProvider.notifier).checkNow();
+                          if (!context.mounted) return;
+                          final UpdateState after = ref.read(updateProvider);
+                          if (after.phase == UpdatePhase.available ||
+                              after.phase == UpdatePhase.readyToInstall) {
+                            await MobileUpdatePromptSheet.show(
+                              context,
+                              force: after.isForced,
+                            );
+                          }
+                        }()),
                   icon: AppIcons.build(AppIcons.refresh, size: 18),
                   label: const Text('فحص التحديثات الآن'),
                 ),

@@ -1,7 +1,7 @@
 name: classico_pro
-description: "Classico Pro v4 ط£آ¢أ¢â€ڑآ¬أ¢â‚¬â€Œ Commercial POS & Light ERP for Gaming Lounges and Cafes."
+description: "Classico Pro v4 ط·آ£ط¢آ¢ط£آ¢أ¢â‚¬ع‘ط¢آ¬ط£آ¢أ¢â€ڑآ¬أ¢â‚¬إ’ Commercial POS & Light ERP for Gaming Lounges and Cafes."
 publish_to: 'none'
-version: 1.0.2+4
+version: 1.0.3+5
 
 environment:
   sdk: ^3.13.7
