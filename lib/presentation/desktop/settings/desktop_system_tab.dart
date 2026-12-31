@@ -105,42 +105,75 @@ class _DesktopSystemTabState extends ConsumerState<DesktopSystemTab> {
         // 4. Unified Local (right) & Cloud (left) Backup & Recovery Center
         DesktopBackupsPanel(canWrite: canWrite),
         const SizedBox(height: 12),
-        const DesktopUpdateCard(),
-        const SizedBox(height: 12),
-        // 5. Danger Zone — 3-step Factory Reset (`RESET`)
-        Container(
-          padding: const EdgeInsetsDirectional.all(14),
-          decoration: BoxDecoration(
-            color: tokens.dangerSoft,
-            borderRadius: BorderRadius.circular(10),
-            border: Border.all(color: tokens.danger),
-          ),
+        // 5. Auto Updates (right) & Danger Zone (left) side-by-side
+        IntrinsicHeight(
           child: Row(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
             children: <Widget>[
-              AppIcons.build(AppIcons.shieldWarning, size: 22, color: tokens.danger),
-              const SizedBox(width: 10),
+              const Expanded(child: DesktopUpdateCard()),
+              const SizedBox(width: 12),
               Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: <Widget>[
-                    Text(
-                      'منطقة الخطر — إعادة ضبط المصنع',
-                      style: TextStyle(fontWeight: FontWeight.w800, color: tokens.danger),
-                    ),
-                    Text(
-                      'يُؤخذ Snapshot أمان تلقائياً قبل المسح، ويتطلب 3 خطوات تأكيد وكتابة RESET.',
-                      style: Theme.of(context).textTheme.bodySmall,
-                    ),
-                  ],
+                child: Container(
+                  padding: const EdgeInsetsDirectional.all(14),
+                  decoration: BoxDecoration(
+                    color: tokens.dangerSoft,
+                    borderRadius: BorderRadius.circular(10),
+                    border: Border.all(color: tokens.danger),
+                  ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: <Widget>[
+                      Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: <Widget>[
+                          Row(
+                            children: <Widget>[
+                              AppIcons.build(
+                                AppIcons.shieldWarning,
+                                size: 20,
+                                color: tokens.danger,
+                              ),
+                              const SizedBox(width: 8),
+                              Expanded(
+                                child: Text(
+                                  'منطقة الخطر — إعادة ضبط المصنع',
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: TextStyle(
+                                    fontWeight: FontWeight.w800,
+                                    color: tokens.danger,
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                          const SizedBox(height: 6),
+                          Text(
+                            'يُؤخذ Snapshot أمان تلقائياً قبل المسح، ويتطلب 3 خطوات تأكيد وكتابة RESET.',
+                            style: Theme.of(context).textTheme.bodySmall,
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 12),
+                      Align(
+                        alignment: AlignmentDirectional.centerEnd,
+                        child: FilledButton(
+                          style: FilledButton.styleFrom(
+                            backgroundColor: tokens.danger,
+                            foregroundColor: Theme.of(
+                              context,
+                            ).colorScheme.onError,
+                          ),
+                          onPressed: canWrite && !state.isBusy
+                              ? _startThreeStepReset
+                              : null,
+                          child: const Text('إعادة ضبط المصنع'),
+                        ),
+                      ),
+                    ],
+                  ),
                 ),
-              ),
-              FilledButton(
-                style: FilledButton.styleFrom(
-                  backgroundColor: tokens.danger,
-                  foregroundColor: Theme.of(context).colorScheme.onError,
-                ),
-                onPressed: canWrite && !state.isBusy ? _startThreeStepReset : null,
-                child: const Text('إعادة ضبط المصنع'),
               ),
             ],
           ),

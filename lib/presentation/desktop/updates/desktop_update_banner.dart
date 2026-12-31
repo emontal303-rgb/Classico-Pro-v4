@@ -203,7 +203,7 @@ class DesktopUpdateCard extends ConsumerWidget {
               const SizedBox(width: 8),
               Expanded(
                 child: Text(
-                  'التحديثات التلقائية (GitHub Releases)',
+                  'تحديثات البرنامج',
                   style: Theme.of(
                     context,
                   ).textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w800),
@@ -211,14 +211,44 @@ class DesktopUpdateCard extends ConsumerWidget {
               ),
               Directionality(
                 textDirection: TextDirection.ltr,
-                child: Text(
-                  'v$version',
-                  style: AppTypography.tabular(
-                    TextStyle(
-                      color: tokens.textSecondary,
-                      fontWeight: FontWeight.w700,
-                      fontSize: 12,
+                child: Container(
+                  padding: const EdgeInsetsDirectional.symmetric(
+                    horizontal: 10,
+                    vertical: 4,
+                  ),
+                  decoration: BoxDecoration(
+                    color: tokens.accentSoft,
+                    borderRadius: BorderRadius.circular(999),
+                    border: Border.all(
+                      color: tokens.accent.withValues(alpha: 0.5),
                     ),
+                  ),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: <Widget>[
+                      Container(
+                        width: 6,
+                        height: 6,
+                        decoration: BoxDecoration(
+                          color: tokens.accent,
+                          shape: BoxShape.circle,
+                        ),
+                      ),
+                      const SizedBox(width: 6),
+                      Text(
+                        'v$version',
+                        style: AppTypography.tabular(
+                          TextStyle(
+                            color: tokens.isDark
+                                ? tokens.accent
+                                : tokens.accentStrong,
+                            fontWeight: FontWeight.w800,
+                            fontSize: 12,
+                            letterSpacing: 0.3,
+                          ),
+                        ),
+                      ),
+                    ],
                   ),
                 ),
               ),
@@ -228,7 +258,7 @@ class DesktopUpdateCard extends ConsumerWidget {
           Text(
             update.errorMessage ??
                 update.statusMessage ??
-                'يفحص أحدث إصدار كل 6 ساعات بدون استهلاك باقة Supabase.',
+                'يفحص تلقائياً عن أحدث إصدار كل 6 ساعات للحفاظ على استقرار النظام.',
             style: Theme.of(context).textTheme.bodySmall?.copyWith(
               color: update.errorMessage != null
                   ? tokens.danger

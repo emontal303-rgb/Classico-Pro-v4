@@ -6,6 +6,7 @@ import 'package:classico_pro/core/database/app_database_provider.dart';
 import 'package:classico_pro/core/security/license_models.dart';
 import 'package:classico_pro/core/security/license_service.dart';
 import 'package:classico_pro/core/security/staff_session.dart';
+import 'package:classico_pro/core/sync/sync_controller.dart';
 import 'package:classico_pro/core/theme/app_tokens.dart';
 import 'package:classico_pro/core/theme/app_typography.dart';
 import 'package:classico_pro/core/ui_services/queued_dialog_service.dart';
@@ -57,6 +58,7 @@ class _DesktopAppState extends ConsumerState<DesktopApp> with WindowListener {
       Future<void>.microtask(() {
         _syncNativeWindowTheme(ref.read(themeModeProvider) != ThemeMode.light);
         ref.read(updateProvider.notifier).startScheduledChecks();
+        unawaited(ref.read(syncProvider.notifier).startAutoSync());
       });
     }
   }
@@ -270,7 +272,7 @@ class _DesktopOverlayFrameState extends ConsumerState<_DesktopOverlayFrame> {
   }
 }
 
-class _DesktopShortcuts extends ConsumerWidget {
+class _DesktopShortcuts extends ConsumerStatefulWidget {
   const _DesktopShortcuts({
     required this.router,
     required this.child,
@@ -280,52 +282,88 @@ class _DesktopShortcuts extends ConsumerWidget {
   final Widget child;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    void goIfUnblocked(int index) {
-      final LicenseState license = ref.read(licenseProvider);
-      if ((!license.isHydrating && !license.isAllowed) ||
-          ref.read(queuedDialogProvider) != null ||
-          ref.read(commandPaletteOpenProvider)) {
-        return;
-      }
-      router.go(AppRoutes.destinations[index].path);
+  ConsumerState<_DesktopShortcuts> createState() => _DesktopShortcutsState();
+}
+
+class _DesktopShortcutsState extends ConsumerState<_DesktopShortcuts> {
+  static final Map<LogicalKeyboardKey, int> _sectionKeys =
+      <LogicalKeyboardKey, int>{
+        LogicalKeyboardKey.f1: 0,
+        LogicalKeyboardKey.f2: 1,
+        LogicalKeyboardKey.f3: 2,
+        LogicalKeyboardKey.f4: 3,
+        LogicalKeyboardKey.f5: 4,
+        LogicalKeyboardKey.f6: 5,
+        LogicalKeyboardKey.f7: 6,
+        LogicalKeyboardKey.f8: 7,
+      };
+
+  @override
+  void initState() {
+    super.initState();
+    HardwareKeyboard.instance.addHandler(_onGlobalKey);
+  }
+
+  @override
+  void dispose() {
+    HardwareKeyboard.instance.removeHandler(_onGlobalKey);
+    super.dispose();
+  }
+
+  bool _onGlobalKey(KeyEvent event) {
+    if (event is! KeyDownEvent || !mounted) return false;
+    final LogicalKeyboardKey key = event.logicalKey;
+    final LicenseState license = ref.read(licenseProvider);
+    final bool unlocked = license.isHydrating || license.isAllowed;
+    final bool ctrl = HardwareKeyboard.instance.isControlPressed;
+
+    if (ctrl && key == LogicalKeyboardKey.keyK) {
+      if (!unlocked || ref.read(queuedDialogProvider) != null) return false;
+      ref.read(commandPaletteOpenProvider.notifier).toggle();
+      return true;
     }
 
-    final Map<ShortcutActivator, VoidCallback> bindings =
-        <ShortcutActivator, VoidCallback>{
-          const SingleActivator(LogicalKeyboardKey.keyK, control: true): () {
-            final LicenseState license = ref.read(licenseProvider);
-            if ((!license.isHydrating && !license.isAllowed) ||
-                ref.read(queuedDialogProvider) != null) {
-              return;
-            }
-            ref.read(commandPaletteOpenProvider.notifier).toggle();
-          },
-          const SingleActivator(LogicalKeyboardKey.escape): () {
-            final DialogRequest? dialog = ref.read(queuedDialogProvider);
-            if (dialog != null) {
-              if (dialog.barrierDismissible) {
-                ref.read(queuedDialogProvider.notifier).dismissActive();
-              }
-              return;
-            }
-            if (ref.read(commandPaletteOpenProvider)) {
-              ref.read(commandPaletteOpenProvider.notifier).close();
-            }
-          },
-          const SingleActivator(LogicalKeyboardKey.f1): () => goIfUnblocked(0),
-          const SingleActivator(LogicalKeyboardKey.f2): () => goIfUnblocked(1),
-          const SingleActivator(LogicalKeyboardKey.f3): () => goIfUnblocked(2),
-          const SingleActivator(LogicalKeyboardKey.f4): () => goIfUnblocked(3),
-          const SingleActivator(LogicalKeyboardKey.f5): () => goIfUnblocked(4),
-          const SingleActivator(LogicalKeyboardKey.f6): () => goIfUnblocked(5),
-          const SingleActivator(LogicalKeyboardKey.f7): () => goIfUnblocked(6),
-          const SingleActivator(LogicalKeyboardKey.f8): () => goIfUnblocked(7),
-        };
+    if (key == LogicalKeyboardKey.escape) {
+      final DialogRequest? dialog = ref.read(queuedDialogProvider);
+      if (dialog != null) {
+        if (dialog.barrierDismissible) {
+          ref.read(queuedDialogProvider.notifier).dismissActive();
+        }
+        return true;
+      }
+      if (ref.read(commandPaletteOpenProvider)) {
+        ref.read(commandPaletteOpenProvider.notifier).close();
+        return true;
+      }
+      return false;
+    }
 
-    return CallbackShortcuts(
-      bindings: bindings,
-      child: Focus(autofocus: true, child: child),
-    );
+    if (!unlocked ||
+        ref.read(activeStaffSessionProvider) == null ||
+        ref.read(queuedDialogProvider) != null) {
+      return false;
+    }
+
+    final int? idx = _sectionKeys[key];
+    if (idx != null) {
+      if (ref.read(commandPaletteOpenProvider)) {
+        ref.read(commandPaletteOpenProvider.notifier).close();
+      }
+      widget.router.go(AppRoutes.destinations[idx].path);
+      return true;
+    }
+
+    if (key == LogicalKeyboardKey.f9) {
+      if (ref.read(commandPaletteOpenProvider)) {
+        ref.read(commandPaletteOpenProvider.notifier).close();
+      }
+      ref.read(requestedSettingsTabProvider.notifier).request('journal');
+      widget.router.go(AppRoutes.settings);
+      return true;
+    }
+    return false;
   }
+
+  @override
+  Widget build(BuildContext context) => widget.child;
 }

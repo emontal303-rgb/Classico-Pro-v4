@@ -115,7 +115,7 @@ class _DesktopTopBarState extends ConsumerState<DesktopTopBar>
 
     return Container(
       height: ds.topBarHeight,
-      padding: const EdgeInsetsDirectional.symmetric(horizontal: 10),
+      padding: const EdgeInsetsDirectional.symmetric(horizontal: 16),
       decoration: BoxDecoration(
         color: tokens.surfaceHeader,
         border: Border(bottom: BorderSide(color: tokens.borderSubtle)),
@@ -123,7 +123,13 @@ class _DesktopTopBarState extends ConsumerState<DesktopTopBar>
       child: Row(
         children: <Widget>[
           _BrandChip(tokens: tokens),
-          const SizedBox(width: 8),
+          const SizedBox(width: 20),
+          Container(
+            width: 1,
+            height: 28,
+            color: tokens.borderSubtle,
+          ),
+          const SizedBox(width: 18),
           Expanded(
             child: FittedBox(
               fit: BoxFit.scaleDown,
@@ -138,7 +144,7 @@ class _DesktopTopBarState extends ConsumerState<DesktopTopBar>
                                 activeStaff.isAdmin ||
                                 access.canView(AppRoutes.destinations[index].section.name))))
                       Padding(
-                        padding: const EdgeInsetsDirectional.only(end: 4),
+                        padding: const EdgeInsetsDirectional.only(end: 10),
                         child: _DesktopNavTab(
                           destination: AppRoutes.destinations[index],
                           isActive: index == widget.currentIndex,
@@ -149,7 +155,7 @@ class _DesktopTopBarState extends ConsumerState<DesktopTopBar>
               ),
             ),
           ),
-          const SizedBox(width: 6),
+          const SizedBox(width: 12),
           DesktopCommandTriggerButton(
             compact: MediaQuery.sizeOf(context).width < 1420,
             onTap: () => ref.read(commandPaletteOpenProvider.notifier).open(),
@@ -237,16 +243,16 @@ class _BrandChip extends ConsumerWidget {
             ? File(identity.logoPath!)
             : null;
     final Widget fallbackIcon = Container(
-      width: 28,
-      height: 28,
+      width: 40,
+      height: 40,
       decoration: BoxDecoration(
         color: tokens.accentSoft,
-        borderRadius: BorderRadius.circular(7),
+        borderRadius: BorderRadius.circular(10),
       ),
       alignment: Alignment.center,
       child: AppIcons.build(
         AppIcons.monitoringActive,
-        size: 16,
+        size: 22,
         color: tokens.accent,
       ),
     );
@@ -254,12 +260,12 @@ class _BrandChip extends ConsumerWidget {
       mainAxisSize: MainAxisSize.min,
       children: <Widget>[
         ClipRRect(
-          borderRadius: BorderRadius.circular(7),
+          borderRadius: BorderRadius.circular(10),
           child: customLogo != null
               ? Image.file(
                   customLogo,
-                  width: 30,
-                  height: 30,
+                  width: 40,
+                  height: 40,
                   fit: BoxFit.contain,
                   filterQuality: FilterQuality.high,
                   isAntiAlias: true,
@@ -268,8 +274,8 @@ class _BrandChip extends ConsumerWidget {
                 )
               : Image.asset(
                   BrandAssets.appIconPath,
-                  width: 30,
-                  height: 30,
+                  width: 40,
+                  height: 40,
                   fit: BoxFit.contain,
                   filterQuality: FilterQuality.high,
                   isAntiAlias: true,
@@ -277,17 +283,17 @@ class _BrandChip extends ConsumerWidget {
                       fallbackIcon,
                 ),
         ),
-        const SizedBox(width: 7),
+        const SizedBox(width: 10),
         ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 140),
+          constraints: const BoxConstraints(maxWidth: 170),
           child: Text(
             displayName,
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
-            style: Theme.of(context).textTheme.titleSmall?.copyWith(
+            style: Theme.of(context).textTheme.titleMedium?.copyWith(
               color: tokens.accent,
-              fontWeight: FontWeight.w800,
-              fontSize: 14,
+              fontWeight: FontWeight.w900,
+              fontSize: 17,
               letterSpacing: -0.2,
             ),
           ),
@@ -330,7 +336,7 @@ class _DesktopNavTab extends StatelessWidget {
             duration: const Duration(milliseconds: 180),
             curve: Curves.easeOutCubic,
             height: ds.controlHeight,
-            padding: const EdgeInsetsDirectional.symmetric(horizontal: 7),
+            padding: const EdgeInsetsDirectional.symmetric(horizontal: 12),
             decoration: BoxDecoration(
               borderRadius: BorderRadius.circular(ds.controlRadius + 1),
               border: Border.all(
@@ -343,18 +349,18 @@ class _DesktopNavTab extends StatelessWidget {
               children: <Widget>[
                 AppIcons.build(
                   isActive ? destination.activeIcon : destination.regularIcon,
-                  size: 18,
+                  size: 19,
                   color: foreground,
                 ),
-                const SizedBox(width: 4),
+                const SizedBox(width: 6),
                 Text(
                   destination.shortLabel,
                   maxLines: 1,
                   softWrap: false,
                   style: Theme.of(context).textTheme.labelMedium?.copyWith(
                     color: isActive ? activeColor : tokens.textPrimary,
-                    fontWeight: isActive ? FontWeight.w800 : FontWeight.w700,
-                    fontSize: 13,
+                    fontWeight: isActive ? FontWeight.w800 : FontWeight.w600,
+                    fontSize: 14.5,
                   ),
                 ),
               ],

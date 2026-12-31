@@ -1,3 +1,4 @@
+import 'package:classico_pro/app/app_providers.dart';
 import 'package:classico_pro/core/database/app_database.dart';
 import 'package:classico_pro/core/database/app_database_provider.dart';
 import 'package:classico_pro/core/icons/app_icons.dart';
@@ -72,6 +73,12 @@ class _DesktopSettingsViewState extends ConsumerState<DesktopSettingsView> {
     super.initState();
     Future<void>.microtask(() async {
       await ref.read(branchScopeProvider.notifier).hydrate();
+      final String? requested = ref.read(requestedSettingsTabProvider);
+      if (requested != null && mounted) {
+        ref.read(requestedSettingsTabProvider.notifier).clear();
+        await _selectTab(SettingsTab.fromName(requested));
+        return;
+      }
       final db = ref.read(appDatabaseProvider);
       final CacheMetaRow? saved = await (db.select(db.cacheMeta)
             ..where(($CacheMetaTable t) => t.key.equals(_metaActiveTabKey)))
@@ -117,6 +124,15 @@ class _DesktopSettingsViewState extends ConsumerState<DesktopSettingsView> {
 
   @override
   Widget build(BuildContext context) {
+    ref.listen<String?>(requestedSettingsTabProvider, (
+      String? _,
+      String? next,
+    ) {
+      if (next != null && mounted) {
+        ref.read(requestedSettingsTabProvider.notifier).clear();
+        _selectTab(SettingsTab.fromName(next));
+      }
+    });
     final AppTokens tokens = AppTokens.of(context);
     final DesktopDesignSystem ds = DesktopDesignSystem.of(context);
     final AccessControlService acl = ref.watch(accessControlProvider);

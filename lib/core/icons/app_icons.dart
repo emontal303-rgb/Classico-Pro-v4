@@ -177,6 +177,11 @@ abstract final class AppIcons {
   static const IconData lockSimple = PhosphorIconsRegular.lockSimple;
 
   /// Builds a [PhosphorIcon] using consistent sizing and duotone contrast.
+  ///
+  /// Wraps non-directional glyphs (`play`, `check`, `checkCircle`, etc.) in
+  /// `TextDirection.ltr` because `phosphoricons_flutter` erroneously marks
+  /// them `matchTextDirection: true`, which mirrors them backwards in Arabic
+  /// RTL. Only [caretEnd] is mirrored in RTL.
   static Widget build(
     AppIcon icon, {
     double size = 20,
@@ -185,7 +190,7 @@ abstract final class AppIcons {
     double duotoneSecondaryOpacity = 0.24,
     String? semanticLabel,
   }) {
-    return PhosphorIcon(
+    final Widget glyph = PhosphorIcon(
       icon,
       size: size,
       color: color,
@@ -193,5 +198,9 @@ abstract final class AppIcons {
       duotoneSecondaryOpacity: duotoneSecondaryOpacity,
       semanticLabel: semanticLabel,
     );
+    if (identical(icon, caretEnd)) {
+      return glyph;
+    }
+    return Directionality(textDirection: TextDirection.ltr, child: glyph);
   }
 }

@@ -87,11 +87,13 @@ abstract interface class TenantRealtimeTransport {
 class SupabaseTenantRealtimeTransport implements TenantRealtimeTransport {
   SupabaseTenantRealtimeTransport({
     required this._accessTokenProvider,
+    this.onConnectionChanged,
   });
 
   static const String _eventName = 'tenant_signal';
 
   final Future<String?> Function() _accessTokenProvider;
+  final void Function(bool connected)? onConnectionChanged;
   final StreamController<TenantRealtimeSignal> _signals =
       StreamController<TenantRealtimeSignal>.broadcast();
 
@@ -168,7 +170,11 @@ class SupabaseTenantRealtimeTransport implements TenantRealtimeTransport {
     _subscribedTopic = topic;
 
     channel.subscribe((RealtimeSubscribeStatus status, Object? _) {
-      _connected = status == RealtimeSubscribeStatus.subscribed;
+      final bool next = status == RealtimeSubscribeStatus.subscribed;
+      if (_connected != next) {
+        _connected = next;
+        onConnectionChanged?.call(next);
+      }
     });
   }
 
@@ -192,7 +198,11 @@ class SupabaseTenantRealtimeTransport implements TenantRealtimeTransport {
 
   @override
   Future<void> disconnect() async {
+    final bool wasConnected = _connected;
     _connected = false;
+    if (wasConnected) {
+      onConnectionChanged?.call(false);
+    }
     final RealtimeClient? client = _client;
     final RealtimeChannel? channel = _channel;
     _client = null;

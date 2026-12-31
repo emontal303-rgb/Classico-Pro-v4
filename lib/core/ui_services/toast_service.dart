@@ -55,7 +55,23 @@ class ToastController extends Notifier<List<AppToast>> {
       duration: duration,
     );
 
-    final List<AppToast> next = <AppToast>[...state, toast];
+    // Replace any existing toast with the same title+severity (prevents rapid
+    // toggle bursts from stacking identical messages).
+    final String? cleanTitle = title?.trim();
+    final List<AppToast> next = <AppToast>[];
+    for (final AppToast existing in state) {
+      final bool sameGroup =
+          cleanTitle != null &&
+          cleanTitle.isNotEmpty &&
+          existing.title?.trim() == cleanTitle &&
+          existing.severity == severity;
+      if (sameGroup) {
+        _timers.remove(existing.id)?.cancel();
+      } else {
+        next.add(existing);
+      }
+    }
+    next.add(toast);
     while (next.length > maxVisibleToasts) {
       final AppToast removed = next.removeAt(0);
       _timers.remove(removed.id)?.cancel();

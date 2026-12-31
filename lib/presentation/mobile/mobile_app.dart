@@ -2,6 +2,7 @@ import 'package:classico_pro/app/app_providers.dart';
 import 'package:classico_pro/core/security/license_models.dart';
 import 'package:classico_pro/core/security/license_service.dart';
 import 'package:classico_pro/core/security/staff_session.dart';
+import 'package:classico_pro/core/sync/sync_controller.dart';
 import 'package:classico_pro/core/theme/app_tokens.dart';
 import 'package:classico_pro/core/theme/app_typography.dart';
 import 'package:classico_pro/core/ui_services/queued_dialog_service.dart';
@@ -39,9 +40,10 @@ class _MobileAppState extends ConsumerState<MobileApp> {
     super.initState();
     _router = createMobileRouter();
     if (widget.enableAutoUpdateChecks) {
-      Future<void>.microtask(
-        () => ref.read(updateProvider.notifier).startScheduledChecks(),
-      );
+      Future<void>.microtask(() {
+        ref.read(updateProvider.notifier).startScheduledChecks();
+        ref.read(syncProvider.notifier).startAutoSync();
+      });
     }
   }
 

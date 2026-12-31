@@ -17,6 +17,8 @@ class DesktopToastHost extends ConsumerWidget {
       return const SizedBox.shrink();
     }
 
+    // Display only the latest toast to prevent visual stacking clutter.
+    final AppToast latest = toasts.last;
     final DesktopDesignSystem ds = DesktopDesignSystem.of(context);
     return PositionedDirectional(
       bottom: ds.statusBarHeight + 18,
@@ -25,22 +27,14 @@ class DesktopToastHost extends ConsumerWidget {
       child: Center(
         child: ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: 460),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.center,
-            children: toasts
-                .map(
-                  (AppToast toast) => Padding(
-                    key: ValueKey<String>(toast.id),
-                    padding: const EdgeInsetsDirectional.only(top: 10),
-                    child: _DesktopToastCard(
-                      toast: toast,
-                      onDismiss: () =>
-                          ref.read(toastProvider.notifier).dismiss(toast.id),
-                    ),
-                  ),
-                )
-                .toList(growable: false),
+          child: Padding(
+            key: ValueKey<String>(latest.id),
+            padding: const EdgeInsetsDirectional.only(top: 10),
+            child: _DesktopToastCard(
+              toast: latest,
+              onDismiss: () =>
+                  ref.read(toastProvider.notifier).dismiss(latest.id),
+            ),
           ),
         ),
       ),

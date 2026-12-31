@@ -1,23 +1,24 @@
 import 'dart:async';
 
 import 'package:classico_pro/core/accounting/business_clock.dart';
-import 'package:classico_pro/core/accounting/money.dart';
 import 'package:classico_pro/core/database/app_database.dart';
 import 'package:classico_pro/core/icons/app_icons.dart';
 import 'package:classico_pro/core/operations/lounge_pos_controller.dart';
-import 'package:classico_pro/core/printing/document_print_service.dart';
 import 'package:classico_pro/core/printing/print_models.dart';
 import 'package:classico_pro/core/security/staff_session.dart';
+import 'package:classico_pro/core/settings/identity_pricing_controller.dart';
 import 'package:classico_pro/core/theme/app_tokens.dart';
-import 'package:classico_pro/core/theme/app_typography.dart';
 import 'package:classico_pro/core/transfers/transfer_models.dart';
 import 'package:classico_pro/core/ui_services/toast_service.dart';
+import 'package:classico_pro/presentation/desktop/common/desktop_checkout_breakdown.dart';
 import 'package:classico_pro/presentation/desktop/common/desktop_payment_split_fields.dart';
+import 'package:classico_pro/presentation/desktop/common/desktop_receipt_preview_dialog.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-/// Checkout modal for Desktop Lounge POS supporting cash, instapay, wallet,
-/// credit customer transfer, split payment, thermal receipt, and kitchen bon.
+/// Checkout modal for Desktop Lounge POS with full itemized breakdown,
+/// live thermal print preview (`58mm`/`80mm` + logo), kitchen bon preview,
+/// and dedicated red-Cancel + Collect bottom action row.
 class DesktopLoungeCheckoutDialog extends ConsumerStatefulWidget {
   const DesktopLoungeCheckoutDialog({
     super.key,
@@ -60,25 +61,33 @@ class _DesktopLoungeCheckoutDialogState
     super.dispose();
   }
 
+  List<ReceiptLineItem> _orderLines() => widget.invoice.items
+      .map(
+        (LoungeInvoiceItemRow i) => ReceiptLineItem(
+          name: i.itemNameSnapshot,
+          qty: i.qty,
+          unitPricePiasters: i.unitPricePiasters,
+          totalPiasters: i.totalPiasters,
+        ),
+      )
+      .toList(growable: false);
+
+  String _activeBusinessName() {
+    final String custom = ref.read(identityPricingProvider).businessName.trim();
+    if (custom.isNotEmpty) return custom;
+    return ref.read(activeStaffSessionProvider)?.businessName ?? 'Classico Pro';
+  }
+
   ReceiptDocument _buildReceipt(String methodLabel) {
     final StaffSession? staff = ref.read(activeStaffSessionProvider);
     final int total = widget.invoice.totalPiasters;
     return ReceiptDocument(
-      businessName: staff?.businessName ?? 'Classico Pro',
+      businessName: _activeBusinessName(),
       title: 'فاتورة صالة — ${widget.invoice.invoice.tableLabel}',
       referenceCode: widget.invoice.invoice.id.substring(0, 8).toUpperCase(),
       issuedAtLocal: BusinessClock.toCairoWallTime(DateTime.now().toUtc()),
       cashierName: staff?.effectiveName ?? 'موظف',
-      lines: widget.invoice.items
-          .map(
-            (LoungeInvoiceItemRow i) => ReceiptLineItem(
-              name: i.itemNameSnapshot,
-              qty: i.qty,
-              unitPricePiasters: i.unitPricePiasters,
-              totalPiasters: i.totalPiasters,
-            ),
-          )
-          .toList(growable: false),
+      lines: _orderLines(),
       subtotalPiasters: total,
       totalPiasters: total,
       paymentMethodLabel: methodLabel,
@@ -107,7 +116,9 @@ class _DesktopLoungeCheckoutDialogState
         customerId: split.creditPiasters > 0 ? _selectedCustomerId : null,
       );
       if (!mounted) return;
-      ref.read(toastProvider.notifier).success('تم تحصيل فاتورة الصالة وترحيل القيد.');
+      ref.read(toastProvider.notifier).success(
+        'تم تحصيل فاتورة الصالة وترحيل القيد.',
+      );
       Navigator.of(context).pop();
     } on Exception catch (e) {
       if (mounted) ref.read(toastProvider.notifier).error('$e');
@@ -123,8 +134,8 @@ class _DesktopLoungeCheckoutDialogState
 
     return AlertDialog(
       backgroundColor: tokens.surfaceElevated,
-      titlePadding: const EdgeInsetsDirectional.fromSTEB(24, 22, 24, 12),
-      contentPadding: const EdgeInsetsDirectional.fromSTEB(24, 6, 24, 18),
+      titlePadding: const EdgeInsetsDirectional.fromSTEB(24, 20, 24, 12),
+      contentPadding: const EdgeInsetsDirectional.fromSTEB(24, 4, 24, 16),
       title: Row(
         children: <Widget>[
           Container(
@@ -135,7 +146,11 @@ class _DesktopLoungeCheckoutDialogState
               borderRadius: BorderRadius.circular(12),
             ),
             child: Center(
-              child: AppIcons.build(AppIcons.loungeActive, size: 22, color: tokens.info),
+              child: AppIcons.build(
+                AppIcons.loungeActive,
+                size: 22,
+                color: tokens.info,
+              ),
             ),
           ),
           const SizedBox(width: 12),
@@ -159,52 +174,25 @@ class _DesktopLoungeCheckoutDialogState
         ],
       ),
       content: SizedBox(
-        width: 510,
+        width: 550,
         child: SingleChildScrollView(
           child: Column(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: <Widget>[
-              Container(
-                padding: const EdgeInsetsDirectional.symmetric(
-                  horizontal: 14,
-                  vertical: 12,
-                ),
-                decoration: BoxDecoration(
-                  color: tokens.infoSoft,
-                  borderRadius: BorderRadius.circular(12),
-                  border: Border.all(color: tokens.info.withValues(alpha: 0.35)),
-                ),
-                child: Row(
-                  children: <Widget>[
-                    Text(
-                      'إجمالي الفاتورة (${widget.invoice.items.length} صنف)',
-                      style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                        fontWeight: FontWeight.w800,
-                      ),
-                    ),
-                    const Spacer(),
-                    Directionality(
-                      textDirection: TextDirection.ltr,
-                      child: Text(
-                        Money.fromPiasters(total).formatEgp(),
-                        style: AppTypography.tabular(
-                          Theme.of(context).textTheme.titleLarge ??
-                              const TextStyle(fontSize: 19),
-                        ).copyWith(
-                          color: tokens.info,
-                          fontWeight: FontWeight.w800,
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
+              DesktopCheckoutBreakdown(
+                orders: _orderLines(),
+                ordersTotalPiasters: total,
+                grandTotalPiasters: total,
+                accentColor: tokens.info,
+                accentSoftColor: tokens.infoSoft,
               ),
-              const SizedBox(height: 16),
+              const SizedBox(height: 14),
               DesktopPaymentSplitFields(
                 totalPiasters: total,
                 mode: _mode,
-                onModeChanged: (PaymentModeOption m) => setState(() => _mode = m),
+                onModeChanged: (PaymentModeOption m) =>
+                    setState(() => _mode = m),
                 customers: widget.customers,
                 selectedCustomerId: _selectedCustomerId,
                 onCustomerChanged: (String? id) =>
@@ -215,57 +203,110 @@ class _DesktopLoungeCheckoutDialogState
                 creditController: _creditCtrl,
                 onSplitChanged: () => setState(() {}),
               ),
+              const SizedBox(height: 14),
+              Row(
+                children: <Widget>[
+                  Expanded(
+                    child: OutlinedButton.icon(
+                      onPressed: () => unawaited(
+                        showDesktopReceiptPreviewDialog(
+                          context: context,
+                          ref: ref,
+                          doc: _buildReceipt('مسودة معاينة'),
+                        ),
+                      ),
+                      icon: AppIcons.build(AppIcons.print, size: 16),
+                      label: const Text('معاينة وطباعة الفاتورة'),
+                    ),
+                  ),
+                  if (widget.invoice.items.isNotEmpty) ...<Widget>[
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: OutlinedButton.icon(
+                        onPressed: () {
+                          final StaffSession? staff = ref.read(
+                            activeStaffSessionProvider,
+                          );
+                          final bon = KitchenBonDocument(
+                            businessName: _activeBusinessName(),
+                            sourceLabel: widget.invoice.invoice.tableLabel,
+                            issuedAtLocal: BusinessClock.toCairoWallTime(
+                              DateTime.now().toUtc(),
+                            ),
+                            cashierName: staff?.effectiveName ?? 'موظف',
+                            lines: _orderLines(),
+                          );
+                          unawaited(
+                            showDesktopKitchenBonPreviewDialog(
+                              context: context,
+                              ref: ref,
+                              bon: bon,
+                            ),
+                          );
+                        },
+                        icon: AppIcons.build(AppIcons.listChecks, size: 16),
+                        label: const Text('بون مطبخ'),
+                      ),
+                    ),
+                  ],
+                ],
+              ),
+              const SizedBox(height: 10),
+              Divider(height: 1, color: tokens.borderSubtle),
+              const SizedBox(height: 10),
+              Row(
+                children: <Widget>[
+                  Expanded(
+                    child: SizedBox(
+                      height: 44,
+                      child: OutlinedButton.icon(
+                        style: OutlinedButton.styleFrom(
+                          foregroundColor: tokens.danger,
+                          side: BorderSide(
+                            color: tokens.danger.withValues(alpha: 0.65),
+                          ),
+                          backgroundColor: tokens.dangerSoft,
+                        ),
+                        onPressed: _busy
+                            ? null
+                            : () => Navigator.of(context).pop(),
+                        icon: AppIcons.build(
+                          AppIcons.close,
+                          size: 16,
+                          color: tokens.danger,
+                        ),
+                        label: const Text(
+                          'إلغاء',
+                          style: TextStyle(fontWeight: FontWeight.w800),
+                        ),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    flex: 2,
+                    child: SizedBox(
+                      height: 44,
+                      child: FilledButton.icon(
+                        onPressed: _busy ? null : () => unawaited(_settle()),
+                        icon: Icon(
+                          Icons.check_circle_rounded,
+                          size: 18,
+                          color: tokens.onAccent,
+                        ),
+                        label: Text(
+                          _busy ? 'جاري التحصيل...' : 'تحصيل وأرشفة',
+                          style: const TextStyle(fontWeight: FontWeight.w800),
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
             ],
           ),
         ),
       ),
-      actions: <Widget>[
-        OutlinedButton.icon(
-          onPressed: () => unawaited(
-            ref
-                .read(documentPrintServiceProvider)
-                .printReceipt(_buildReceipt('مسودة معاينة')),
-          ),
-          icon: AppIcons.build(AppIcons.print, size: 16),
-          label: const Text('طباعة الفاتورة'),
-        ),
-        if (widget.invoice.items.isNotEmpty)
-          OutlinedButton(
-            onPressed: () {
-              final StaffSession? staff = ref.read(activeStaffSessionProvider);
-              final bon = KitchenBonDocument(
-                businessName: staff?.businessName ?? 'Classico Pro',
-                sourceLabel: widget.invoice.invoice.tableLabel,
-                issuedAtLocal: BusinessClock.toCairoWallTime(
-                  DateTime.now().toUtc(),
-                ),
-                cashierName: staff?.effectiveName ?? 'موظف',
-                lines: widget.invoice.items
-                    .map(
-                      (LoungeInvoiceItemRow i) => ReceiptLineItem(
-                        name: i.itemNameSnapshot,
-                        qty: i.qty,
-                        unitPricePiasters: i.unitPricePiasters,
-                        totalPiasters: i.totalPiasters,
-                      ),
-                    )
-                    .toList(growable: false),
-              );
-              unawaited(
-                ref.read(documentPrintServiceProvider).printKitchenBon(bon),
-              );
-            },
-            child: const Text('بون مطبخ'),
-          ),
-        TextButton(
-          onPressed: _busy ? null : () => Navigator.of(context).pop(),
-          child: const Text('إلغاء'),
-        ),
-        FilledButton(
-          onPressed: _busy ? null : () => unawaited(_settle()),
-          child: const Text('تحصيل وأرشفة'),
-        ),
-      ],
     );
   }
 }
@@ -314,7 +355,9 @@ Future<void> showDesktopTransferLoungeToRoomDialog({
                   targetSessionId: targetSessionId,
                 );
                 if (ctx.mounted) Navigator.of(ctx).pop();
-                ref.read(toastProvider.notifier).success('تم ترحيل الطلبات مع حفظ الأسعار.');
+                ref.read(toastProvider.notifier).success(
+                  'تم ترحيل الطلبات مع حفظ الأسعار.',
+                );
               } on Exception catch (e) {
                 ref.read(toastProvider.notifier).error('$e');
               }

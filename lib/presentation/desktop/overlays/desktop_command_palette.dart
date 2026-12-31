@@ -80,8 +80,9 @@ class _DesktopCommandPaletteState extends ConsumerState<DesktopCommandPalette> {
         title: 'اليومية وتقفيل الوردية (Z-Report)',
         subtitle: 'فتح شاشة اليومية وجرد الدرج ومراجعة حركات الوردية',
         icon: AppIcons.notebook,
-        trailingLabel: 'يومية',
+        trailingLabel: 'F9',
         onSelect: () {
+          ref.read(requestedSettingsTabProvider.notifier).request('journal');
           widget.onNavigate(AppRoutes.settings);
           _close();
         },

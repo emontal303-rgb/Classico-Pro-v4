@@ -337,6 +337,7 @@ class GamepadControllerNotifier extends Notifier<GamepadLiveState> {
 }
 
 final NotifierProvider<GamepadControllerNotifier, GamepadLiveState>
-gamepadProvider = NotifierProvider<GamepadControllerNotifier, GamepadLiveState>(
-  GamepadControllerNotifier.new,
-);
+gamepadProvider =
+    NotifierProvider.autoDispose<GamepadControllerNotifier, GamepadLiveState>(
+      GamepadControllerNotifier.new,
+    );

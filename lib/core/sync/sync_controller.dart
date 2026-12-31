@@ -28,21 +28,32 @@ class SyncController extends Notifier<SyncStatusSnapshot> {
   SyncQueueEngine? _engine;
   SupabaseHttpSyncTransport? _remote;
   SupabaseTenantRealtimeTransport? _realtime;
+  ProviderSubscription<ConnectionSnapshot>? _connectivitySub;
+  bool _autoSyncStarted = false;
 
   @override
   SyncStatusSnapshot build() {
     ref.onDispose(() {
+      _connectivitySub?.close();
+      _connectivitySub = null;
       _engine?.dispose();
       _realtime?.dispose();
       _remote?.dispose();
       _engine = null;
       _realtime = null;
       _remote = null;
+      _autoSyncStarted = false;
     });
     return const SyncStatusSnapshot();
   }
 
   String? _cachedTenantId;
+  void Function(Set<String> tables)? _onDataPulled;
+
+  /// Registers a lightweight callback invoked whenever remote delta rows arrive.
+  void setOnDataPulledListener(void Function(Set<String> tables)? listener) {
+    _onDataPulled = listener;
+  }
 
   String? _resolveTenantId() {
     final LicenseState license = ref.read(licenseProvider);
@@ -74,6 +85,11 @@ class SyncController extends Notifier<SyncStatusSnapshot> {
         SupabaseTenantRealtimeTransport(
           accessTokenProvider: () async =>
               (await auth.readCachedSession())?.accessToken,
+          onConnectionChanged: (bool connected) {
+            if (ref.mounted) {
+              state = state.copyWith(realtimeConnected: connected);
+            }
+          },
         );
     final SyncQueueEngine engine = SyncQueueEngine(
       db: ref.read(appDatabaseProvider),
@@ -112,6 +128,11 @@ class SyncController extends Notifier<SyncStatusSnapshot> {
       onLicenseChanged: () async {
         await ref.read(licenseProvider.notifier).initialize();
       },
+      enableAutoEnqueue: true,
+      onDataPulled: (Set<String> tables) {
+        if (!ref.mounted) return;
+        _onDataPulled?.call(tables);
+      },
       onProgress: (int done, int total) {
         if (ref.mounted) {
           state = state.copyWith(progressDone: done, progressTotal: total);
@@ -140,6 +161,58 @@ class SyncController extends Notifier<SyncStatusSnapshot> {
         );
     if (ref.mounted) {
       state = snap;
+    }
+  }
+
+  /// Starts automatic Realtime listening + connectivity-triggered delta sync.
+  /// Idempotent and safe when cloud is not yet configured (stays offline cleanly).
+  Future<void> startAutoSync() async {
+    if (_autoSyncStarted || !AppConfig.isCloudConfigured) return;
+    _autoSyncStarted = true;
+
+    _connectivitySub ??= ref.listen<ConnectionSnapshot>(
+      connectivityProvider,
+      (ConnectionSnapshot? prev, ConnectionSnapshot next) {
+        final bool wasOnline =
+            prev != null &&
+            (prev.kind == ConnectionStatusKind.online ||
+                prev.kind == ConnectionStatusKind.weak);
+        final bool isNowOnline =
+            next.kind == ConnectionStatusKind.online ||
+            next.kind == ConnectionStatusKind.weak;
+        if (!wasOnline && isNowOnline) {
+          unawaited(_connectAndSync());
+        }
+      },
+    );
+
+    await _connectAndSync();
+  }
+
+  Future<void> _connectAndSync() async {
+    if (!AppConfig.isCloudConfigured || !ref.mounted) return;
+    final String? tenantId = await _hydrateTenantId();
+    if (tenantId == null || tenantId.isEmpty || !ref.mounted) return;
+    final SyncQueueEngine engine = _ensureEngine();
+    final String serial = ref.read(licenseProvider).deviceSerial;
+    try {
+      await engine.startRealtime(currentDeviceSerial: serial);
+    } on Object {
+      // Realtime best-effort; delta sync still runs below.
+    }
+    if (ref.mounted) {
+      unawaited(syncNow());
+    }
+  }
+
+  /// Schedules a debounced push+pull after any local business mutation.
+  void scheduleSyncAfterLocalWrite() {
+    if (!AppConfig.isCloudConfigured) return;
+    final SyncQueueEngine? engine = _engine;
+    if (engine != null) {
+      engine.notifyLocalChange();
+    } else {
+      unawaited(_connectAndSync());
     }
   }
 

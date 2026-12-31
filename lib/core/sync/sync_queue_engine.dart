@@ -1,9 +1,10 @@
 import 'dart:async';
-import 'dart:convert';
 
 import 'package:classico_pro/core/database/app_database.dart';
 import 'package:classico_pro/core/sync/sync_delta_applier.dart';
+import 'package:classico_pro/core/sync/sync_engine_helpers.dart';
 import 'package:classico_pro/core/sync/sync_models.dart';
+import 'package:classico_pro/core/sync/sync_outbox_hook.dart';
 import 'package:classico_pro/core/sync/sync_outbox_store.dart';
 import 'package:classico_pro/core/sync/sync_remote_transport.dart';
 import 'package:classico_pro/core/sync/sync_table_catalog.dart';
@@ -30,11 +31,15 @@ class SyncQueueEngine {
     this.onDeviceRevoked,
     this.onPermissionsUpdated,
     this.onLicenseChanged,
+    this.onDataPulled,
     this.onProgress,
+    this.enableAutoEnqueue = false,
     DateTime Function()? clock,
-  }) : _applier = SyncDeltaApplier(db, outbox),
+  }) : _db = db,
+       _applier = SyncDeltaApplier(db, outbox),
        _clock = clock ?? DateTime.now;
 
+  final AppDatabase _db;
   final SyncOutboxStore outbox;
   final SyncRemoteTransport remote;
   final TenantRealtimeTransport realtime;
@@ -44,7 +49,9 @@ class SyncQueueEngine {
   final Future<void> Function(String reason)? onDeviceRevoked;
   final Future<void> Function()? onPermissionsUpdated;
   final Future<void> Function()? onLicenseChanged;
+  final void Function(Set<String> tables)? onDataPulled;
   final void Function(int done, int total)? onProgress;
+  final bool enableAutoEnqueue;
   final SyncDeltaApplier _applier;
   final DateTime Function() _clock;
 
@@ -53,6 +60,7 @@ class SyncQueueEngine {
   bool _isPaused = false;
   bool _disposed = false;
   StreamSubscription<TenantRealtimeSignal>? _signalSub;
+  Timer? _debounceTimer;
   DateTime? _lastSyncedAtUtc;
 
   bool get isRunning => _isRunning;
@@ -61,6 +69,18 @@ class SyncQueueEngine {
 
   void pause() => _isPaused = true;
   void resume() => _isPaused = false;
+
+  /// Debounces rapid local mutations (400ms) into a single batched push+pull
+  /// cycle so normal cashier typing/clicks never flood Supabase.
+  void notifyLocalChange({Duration debounce = const Duration(milliseconds: 400)}) {
+    if (_disposed || _isPaused || !isOnlineProvider()) return;
+    _debounceTimer?.cancel();
+    _debounceTimer = Timer(debounce, () {
+      if (!_disposed && !_isPaused && isOnlineProvider()) {
+        unawaited(syncNow());
+      }
+    });
+  }
 
   /// Connects to private Realtime channel `tenant:<tenant_id>` and listens
   /// for lightweight cross-device signals (`Master <-> Sub <-> Sub`).
@@ -144,6 +164,15 @@ class SyncQueueEngine {
 
       await outbox.recoverStuckInFlight(tenantId);
 
+      // 0. Scan local dirty rows across all tables when auto-enqueue is enabled.
+      if (enableAutoEnqueue) {
+        await SyncOutboxHook.enqueueDirtyRows(
+          db: _db,
+          outbox: outbox,
+          tenantId: tenantId,
+        );
+      }
+
       // 1. Batched causal-order push loop (<= 50 ops per RPC).
       while (!_isPaused && isOnlineProvider()) {
         final List<SyncOutboxRow> batch = await outbox.claimNextBatch(
@@ -161,7 +190,7 @@ class SyncQueueEngine {
             'entity_type': row.entityType,
             'entity_id': row.entityId,
             'operation': row.operation,
-            'payload': _decodeJsonObject(row.payloadJson),
+            'payload': SyncEngineHelpers.decodeJsonObject(row.payloadJson),
           });
         }
 
@@ -281,15 +310,29 @@ class SyncQueueEngine {
                 .toList(growable: false);
 
       int tablesDone = 0;
+      final Set<String> pulledTables = <String>{};
       for (final SyncTableSpec spec in specs) {
         if (_isPaused || !isOnlineProvider()) break;
-        pulledRows += await _pullTableDeltas(
+        final int got = await SyncEngineHelpers.pullTableDeltas(
+          db: _db,
+          outbox: outbox,
+          remote: remote,
+          applier: _applier,
           tenantId: tenantId,
           accessToken: accessToken,
           spec: spec,
+          enableAutoEnqueue: enableAutoEnqueue,
         );
+        if (got > 0) {
+          pulledRows += got;
+          pulledTables.add(spec.tableName);
+        }
         tablesDone++;
         onProgress?.call(tablesDone, specs.length);
+      }
+
+      if (pulledTables.isNotEmpty) {
+        onDataPulled?.call(pulledTables);
       }
 
       _lastSyncedAtUtc = _clock().toUtc();
@@ -325,51 +368,11 @@ class SyncQueueEngine {
     }
   }
 
-  Future<int> _pullTableDeltas({
-    required String tenantId,
-    required String accessToken,
-    required SyncTableSpec spec,
-  }) async {
-    int total = 0;
-    for (int page = 0; page < SyncTableCatalog.maxPagesPerTablePerCycle; page++) {
-      final SyncCursorRow? cursor = await outbox.readCursor(
-        tenantId,
-        spec.tableName,
-      );
-      final List<Map<String, dynamic>> rows = await remote.pullDelta(
-        accessToken: accessToken,
-        tenantId: tenantId,
-        spec: spec,
-        sinceUpdatedAtUtc: cursor?.lastUpdatedAt,
-        sinceRowId: cursor?.lastRowId,
-        limit: SyncTableCatalog.deltaPageLimit,
-      );
-      if (rows.isEmpty) break;
-      final ({int applied, int rejectedCrossTenant}) result =
-          await _applier.applyPage(
-            expectedTenantId: tenantId,
-            spec: spec,
-            rows: rows,
-          );
-      total += result.applied;
-      if (rows.length < SyncTableCatalog.deltaPageLimit) break;
-    }
-    return total;
-  }
-
-  Map<String, dynamic> _decodeJsonObject(String raw) {
-    try {
-      final Object? parsed = jsonDecode(raw);
-      if (parsed is Map) return Map<String, dynamic>.from(parsed);
-    } on FormatException {
-      return <String, dynamic>{};
-    }
-    return <String, dynamic>{};
-  }
-
   void dispose() {
     _disposed = true;
     _rerunQueued = false;
+    _debounceTimer?.cancel();
+    _debounceTimer = null;
     unawaited(stopRealtime());
   }
 }

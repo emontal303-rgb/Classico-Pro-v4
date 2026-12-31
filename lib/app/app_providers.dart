@@ -100,3 +100,20 @@ shellRefreshProvider =
     NotifierProvider<ShellRefreshCounterController, int>(
       ShellRefreshCounterController.new,
     );
+
+/// One-shot requested tab name inside `DesktopSettingsView` (e.g., `'journal'`
+/// when the user presses `F9` or picks اليومية from the Command Palette).
+class RequestedSettingsTabController extends Notifier<String?> {
+  @override
+  String? build() => null;
+
+  void request(String tabName) => state = tabName;
+
+  void clear() => state = null;
+}
+
+final NotifierProvider<RequestedSettingsTabController, String?>
+requestedSettingsTabProvider =
+    NotifierProvider<RequestedSettingsTabController, String?>(
+      RequestedSettingsTabController.new,
+    );

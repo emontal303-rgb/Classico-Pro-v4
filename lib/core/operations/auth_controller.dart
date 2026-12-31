@@ -6,7 +6,10 @@ import 'package:classico_pro/core/database/app_database_provider.dart';
 import 'package:classico_pro/core/inventory/inventory_bom_service.dart';
 import 'package:classico_pro/core/operations/auth_models.dart';
 import 'package:classico_pro/core/operations/auth_seed_helper.dart';
+import 'package:classico_pro/core/operations/default_menu_seed.dart';
+import 'package:classico_pro/core/operations/staff_cloud_login_helper.dart';
 import 'package:classico_pro/core/security/auth_lock_controller.dart';
+import 'package:classico_pro/core/security/device_session_auth_service.dart';
 import 'package:classico_pro/core/security/license_service.dart';
 import 'package:classico_pro/core/security/rbac_catalog.dart';
 import 'package:classico_pro/core/security/staff_session.dart';
@@ -190,6 +193,12 @@ class AuthController extends Notifier<AuthGateState> {
         );
         await posting.ensureDefaultAccounts(effectiveTenantId);
         await settlement.ensureDefaultPricingTypes(effectiveTenantId);
+        await seedDefaultMenuItemsIfEmpty(
+          db: _db,
+          uuid: _uuid,
+          tenantId: effectiveTenantId,
+          nowUtc: nowUtc,
+        );
         if (seedStarterDevices) {
           await seedStarterGamingDevices(
             db: _db,
@@ -236,7 +245,7 @@ class AuthController extends Notifier<AuthGateState> {
     }
     state = state.copyWith(isBusy: true, clearError: true);
     try {
-      final UserRow? user =
+      UserRow? user =
           await (_db.select(_db.users)
                 ..where(
                   ($UsersTable t) =>
@@ -246,8 +255,19 @@ class AuthController extends Notifier<AuthGateState> {
                 )
                 ..limit(1))
               .getSingleOrNull();
-      if (user == null ||
-          !await SecretHasher.verifySecret(password, user.passwordHash)) {
+      final bool localOk =
+          user != null &&
+          await SecretHasher.verifySecret(password, user.passwordHash);
+      if (!localOk) {
+        // Fallback for linked phones / password changed on Master PC.
+        user = await StaffCloudLoginHelper.verifyPasswordAndCache(
+          db: _db,
+          sessionAuth: ref.read(deviceSessionAuthProvider),
+          username: cleanUser,
+          password: password,
+        );
+      }
+      if (user == null) {
         if (ref.mounted) {
           state = state.copyWith(
             isBusy: false,
@@ -300,6 +320,11 @@ class AuthController extends Notifier<AuthGateState> {
           break;
         }
       }
+      matched ??= await StaffCloudLoginHelper.verifyPinAndCache(
+        db: _db,
+        sessionAuth: ref.read(deviceSessionAuthProvider),
+        pin: cleanPin,
+      );
       if (matched == null) {
         _pinFailures++;
         if (_pinFailures >= 5) {
@@ -351,48 +376,12 @@ class AuthController extends Notifier<AuthGateState> {
     state = state.copyWith(clearError: true);
   }
 
-  Future<StaffSession> _toStaffSession(UserRow user) async {
-    final TenantRow? tenant = await (_db.select(
-      _db.tenants,
-    )..where(($TenantsTable t) => t.id.equals(user.tenantId))).getSingleOrNull();
-    String branchId = user.branchId ?? '';
-    if (branchId.isEmpty) {
-      final BranchRow? mainBranch =
-          await (_db.select(_db.branches)
-                ..where(
-                  ($BranchesTable t) =>
-                      t.tenantId.equals(user.tenantId) & t.deletedAt.isNull(),
-                )
-                ..limit(1))
-              .getSingleOrNull();
-      branchId = mainBranch?.id ?? '';
-    }
-    Map<String, AccessLevel>? parsedPerms;
-    if (user.role == 'admin' || user.isProtectedAdmin) {
-      parsedPerms = RbacCatalog.allFull();
-    } else if (user.permissionsJson.trim().isNotEmpty) {
-      try {
-        final Object? decoded = jsonDecode(user.permissionsJson);
-        if (decoded is Map<String, dynamic>) {
-          parsedPerms = RbacCatalog.parseLevels(decoded);
-        }
-      } on FormatException {
-        parsedPerms = RbacCatalog.allHidden();
-      }
-    }
-    return StaffSession(
-      userId: user.id,
-      tenantId: user.tenantId,
-      branchId: branchId,
-      username: user.username,
-      displayName: user.displayName,
-      role: user.role,
-      isProtectedAdmin: user.isProtectedAdmin,
-      businessName: tenant?.businessName ?? state.businessName,
-      permissions: parsedPerms,
-      hasPin: user.pinHash != null && user.pinHash!.isNotEmpty,
-    );
-  }
+  Future<StaffSession> _toStaffSession(UserRow user) =>
+      StaffCloudLoginHelper.toStaffSession(
+        db: _db,
+        user: user,
+        fallbackBusinessName: state.businessName,
+      );
 }
 
 final NotifierProvider<AuthController, AuthGateState> authProvider =
