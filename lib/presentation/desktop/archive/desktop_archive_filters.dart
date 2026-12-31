@@ -119,10 +119,10 @@ class DesktopArchiveFilterBar extends ConsumerWidget {
           child: Directionality(
             textDirection: TextDirection.ltr,
             child: Text(
-              '${state.items.length} row · ${state.queryElapsedMs} ms',
+              '${state.items.length} سجل · ${state.queryElapsedMs} ms',
               style: AppTypography.tabular(
                 Theme.of(context).textTheme.labelSmall ??
-                    const TextStyle(fontSize: 11),
+                    const TextStyle(fontSize: 12),
               ).copyWith(color: tokens.info, fontWeight: FontWeight.w700),
             ),
           ),

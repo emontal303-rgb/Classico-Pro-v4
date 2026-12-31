@@ -61,42 +61,70 @@ class _MobileToastCard extends StatelessWidget {
     final AppTokens tokens = AppTokens.of(context);
     final MobileDesignSystem ms = MobileDesignSystem.of(context);
 
-    final (Color accent, IconData icon) = switch (toast.severity) {
-      ToastSeverity.success => (tokens.success, AppIcons.success),
-      ToastSeverity.warning => (tokens.warning, AppIcons.warning),
-      ToastSeverity.error => (tokens.danger, AppIcons.warning),
-      ToastSeverity.info => (tokens.info, AppIcons.info),
+    final (Color accent, Color softBg, IconData icon) = switch (toast.severity) {
+      ToastSeverity.success => (tokens.success, tokens.successSoft, AppIcons.success),
+      ToastSeverity.warning => (tokens.warning, tokens.warningSoft, AppIcons.warning),
+      ToastSeverity.error => (tokens.danger, tokens.dangerSoft, AppIcons.warning),
+      ToastSeverity.info => (tokens.info, tokens.infoSoft, AppIcons.info),
     };
 
-    return Material(
-      color: tokens.surfaceElevated,
-      borderRadius: BorderRadius.circular(ms.cardRadius - 2),
-      child: Container(
-        constraints: BoxConstraints(minHeight: ms.minTouchTarget),
-        padding: const EdgeInsetsDirectional.fromSTEB(14, 8, 4, 8),
+    return Semantics(
+      container: true,
+      liveRegion: true,
+      label: toast.title != null
+          ? '${toast.title}: ${toast.message}'
+          : toast.message,
+      child: Material(
+        color: tokens.surfaceElevated,
+        borderRadius: BorderRadius.circular(20),
+        child: Container(
+        constraints: BoxConstraints(minHeight: ms.minTouchTarget + 4),
+        padding: const EdgeInsetsDirectional.fromSTEB(12, 10, 6, 10),
         decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(ms.cardRadius - 2),
-          border: Border.all(color: accent, width: 1.1),
+          borderRadius: BorderRadius.circular(20),
+          border: Border.all(color: accent.withValues(alpha: 0.55), width: 1.2),
           boxShadow: <BoxShadow>[
             BoxShadow(
               color: tokens.shadowSoft,
-              blurRadius: 16,
-              offset: const Offset(0, 6),
+              blurRadius: 20,
+              offset: const Offset(0, 8),
             ),
           ],
         ),
         child: Row(
           children: <Widget>[
-            AppIcons.build(icon, size: 20, color: accent),
-            const SizedBox(width: 10),
+            Container(
+              width: 36,
+              height: 36,
+              decoration: BoxDecoration(
+                color: softBg,
+                shape: BoxShape.circle,
+              ),
+              child: Center(child: AppIcons.build(icon, size: 20, color: accent)),
+            ),
+            const SizedBox(width: 12),
             Expanded(
-              child: Text(
-                toast.title != null
-                    ? '${toast.title!}: ${toast.message}'
-                    : toast.message,
-                maxLines: 3,
-                overflow: TextOverflow.ellipsis,
-                style: Theme.of(context).textTheme.bodyMedium,
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: <Widget>[
+                  if (toast.title != null)
+                    Text(
+                      toast.title!,
+                      style: Theme.of(context).textTheme.labelLarge?.copyWith(
+                        color: tokens.textPrimary,
+                        fontWeight: FontWeight.w800,
+                      ),
+                    ),
+                  Text(
+                    toast.message,
+                    maxLines: 3,
+                    overflow: TextOverflow.ellipsis,
+                    style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                      color: tokens.textPrimary,
+                    ),
+                  ),
+                ],
               ),
             ),
             IconButton(
@@ -115,9 +143,10 @@ class _MobileToastCard extends StatelessWidget {
           ],
         ),
       ),
+    ),
     )
         .animate()
-        .fadeIn(duration: const Duration(milliseconds: 180))
-        .slideY(begin: -0.15, end: 0, curve: Curves.easeOutCubic);
+        .fadeIn(duration: const Duration(milliseconds: 220))
+        .slideY(begin: -0.2, end: 0, curve: Curves.easeOutBack);
   }
 }

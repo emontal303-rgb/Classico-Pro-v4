@@ -1,7 +1,6 @@
 import 'package:classico_pro/core/accounting/money.dart';
 import 'package:classico_pro/core/icons/app_icons.dart';
 import 'package:classico_pro/core/security/staff_session.dart';
-import 'package:classico_pro/core/settings/activity_audit_controller.dart';
 import 'package:classico_pro/core/settings/analytics_controller.dart';
 import 'package:classico_pro/core/settings/branch_scope_controller.dart';
 import 'package:classico_pro/core/settings/identity_pricing_controller.dart';
@@ -9,12 +8,13 @@ import 'package:classico_pro/core/settings/system_admin_controller.dart';
 import 'package:classico_pro/core/theme/app_tokens.dart';
 import 'package:classico_pro/core/theme/app_typography.dart';
 import 'package:classico_pro/core/ui_services/toast_service.dart';
-import 'package:classico_pro/presentation/mobile/licensing/mobile_license_activation_card.dart';
 import 'package:classico_pro/presentation/mobile/settings/mobile_import_backup_button.dart';
 import 'package:classico_pro/presentation/mobile/updates/mobile_update_banner.dart';
 import 'package:fl_chart/fl_chart.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+export 'package:classico_pro/presentation/mobile/settings/mobile_activity_subscription_tabs.dart';
 
 class MobileAnalyticsTab extends ConsumerStatefulWidget {
   const MobileAnalyticsTab({super.key});
@@ -49,7 +49,11 @@ class _MobileAnalyticsTabState extends ConsumerState<MobileAnalyticsTab> {
             children: <Widget>[
               _Line('الإيرادات', snap.totalRevenuePiasters, tokens.success),
               _Line('المصروفات والرواتب', snap.totalOutflowPiasters, tokens.danger),
-              _Line('صافي الربح', snap.netProfitPiasters, tokens.accent),
+              _Line(
+                'صافي الربح',
+                snap.netProfitPiasters,
+                tokens.isDark ? tokens.accent : tokens.accentStrong,
+              ),
             ],
           ),
         ),
@@ -76,7 +80,7 @@ class _MobileAnalyticsTabState extends ConsumerState<MobileAnalyticsTab> {
                             title: 'أجهزة',
                             titleStyle: TextStyle(
                               color: tokens.onAccent,
-                              fontSize: 11,
+                              fontSize: 12,
                               fontWeight: FontWeight.w800,
                             ),
                           ),
@@ -87,7 +91,7 @@ class _MobileAnalyticsTabState extends ConsumerState<MobileAnalyticsTab> {
                             title: 'صالة',
                             titleStyle: TextStyle(
                               color: tokens.onAccent,
-                              fontSize: 11,
+                              fontSize: 12,
                               fontWeight: FontWeight.w800,
                             ),
                           ),
@@ -115,44 +119,6 @@ class _MobileAnalyticsTabState extends ConsumerState<MobileAnalyticsTab> {
           ),
         ),
       ],
-    );
-  }
-}
-
-class MobileActivityTab extends ConsumerStatefulWidget {
-  const MobileActivityTab({super.key});
-
-  @override
-  ConsumerState<MobileActivityTab> createState() => _MobileActivityTabState();
-}
-
-class _MobileActivityTabState extends ConsumerState<MobileActivityTab> {
-  @override
-  void initState() {
-    super.initState();
-    Future<void>.microtask(
-      () => ref
-          .read(activityAuditProvider.notifier)
-          .refresh(branchId: ref.read(branchScopeProvider).effectiveBranchId),
-    );
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final ActivityAuditState state = ref.watch(activityAuditProvider);
-    return ListView.builder(
-      padding: const EdgeInsetsDirectional.all(14),
-      itemCount: state.items.length,
-      itemBuilder: (BuildContext _, int i) {
-        final item = state.items[i];
-        return Card(
-          margin: const EdgeInsetsDirectional.only(bottom: 8),
-          child: ListTile(
-            title: Text(item.action, style: const TextStyle(fontWeight: FontWeight.w700)),
-            subtitle: Text('${item.summary}\n${item.actorName} · ${item.branchName}'),
-          ),
-        );
-      },
     );
   }
 }
@@ -188,18 +154,22 @@ class _MobileIdentityTabState extends ConsumerState<MobileIdentityTab> {
   Widget build(BuildContext context) {
     final AppTokens tokens = AppTokens.of(context);
     final IdentityPricingState state = ref.watch(identityPricingProvider);
+    final bool readOnly = ref.watch(branchScopeProvider).isReadOnlyView;
     return ListView(
       padding: const EdgeInsetsDirectional.all(14),
       children: <Widget>[
         TextField(
           controller: _nameCtrl,
+          enabled: !readOnly,
           decoration: const InputDecoration(labelText: 'اسم النشاط التجاري'),
         ),
         const SizedBox(height: 8),
         SizedBox(
           height: 48,
           child: FilledButton(
-            onPressed: () async {
+            onPressed: readOnly
+                ? null
+                : () async {
               final err = await ref
                   .read(identityPricingProvider.notifier)
                   .updateBusinessName(_nameCtrl.text);
@@ -245,15 +215,14 @@ class MobileSystemTab extends ConsumerStatefulWidget {
 }
 
 class _MobileSystemTabState extends ConsumerState<MobileSystemTab> {
-  static const List<({String key, String label})> _toggles =
-      <({String key, String label})>[
-        (key: 'monitoring', label: 'الأجهزة والغرف'),
-        (key: 'lounge', label: 'الصالة والكاشير'),
-        (key: 'customers', label: 'حسابات العملاء'),
-        (key: 'expenses', label: 'المصروفات'),
-        (key: 'archive', label: 'الأرشيف'),
-        (key: 'menu', label: 'قائمة الأسعار'),
-        (key: 'gamepad', label: 'فحص الأذرع'),
+  static const List<({String key, String label, AppIcon icon})> _toggles =
+      <({String key, String label, AppIcon icon})>[
+        (key: 'monitoring', label: 'الأجهزة والغرف', icon: AppIcons.monitoringActive),
+        (key: 'lounge', label: 'الصالة والكاشير', icon: AppIcons.loungeActive),
+        (key: 'customers', label: 'حسابات العملاء', icon: AppIcons.customersActive),
+        (key: 'expenses', label: 'المصروفات', icon: AppIcons.expensesActive),
+        (key: 'archive', label: 'الأرشيف', icon: AppIcons.archiveActive),
+        (key: 'menu', label: 'قائمة الأسعار', icon: AppIcons.menuActive),
       ];
 
   @override
@@ -269,14 +238,44 @@ class _MobileSystemTabState extends ConsumerState<MobileSystemTab> {
     final AppTokens tokens = AppTokens.of(context);
     final SystemAdminState state = ref.watch(systemAdminProvider);
     final bool isAdmin = ref.watch(activeStaffSessionProvider)?.isAdmin ?? false;
+    final bool readOnly = ref.watch(branchScopeProvider).isReadOnlyView;
+    final bool canEdit = isAdmin && !readOnly;
     return ListView(
       padding: const EdgeInsetsDirectional.all(14),
       children: <Widget>[
         for (final t in _toggles)
           SwitchListTile(
-            title: Text(t.label),
+            secondary: Container(
+              width: 38,
+              height: 38,
+              decoration: BoxDecoration(
+                color: !state.hiddenPages.contains(t.key)
+                    ? tokens.accentSoft
+                    : tokens.surfaceHeader,
+                borderRadius: BorderRadius.circular(10),
+              ),
+              child: Center(
+                child: AppIcons.build(
+                  t.icon,
+                  size: 20,
+                  color: !state.hiddenPages.contains(t.key)
+                      ? (tokens.isDark ? tokens.accent : tokens.accentStrong)
+                      : tokens.textMuted,
+                ),
+              ),
+            ),
+            title: Text(t.label, style: const TextStyle(fontWeight: FontWeight.w700)),
+            subtitle: Text(
+              !state.hiddenPages.contains(t.key) ? 'ظاهرة في القائمة' : 'مخفية',
+              style: TextStyle(
+                fontSize: 12,
+                color: !state.hiddenPages.contains(t.key)
+                    ? tokens.success
+                    : tokens.textMuted,
+              ),
+            ),
             value: !state.hiddenPages.contains(t.key),
-            onChanged: isAdmin
+            onChanged: canEdit
                 ? (bool v) => ref
                       .read(systemAdminProvider.notifier)
                       .togglePageVisibility(t.key, v)
@@ -286,7 +285,7 @@ class _MobileSystemTabState extends ConsumerState<MobileSystemTab> {
         SizedBox(
           height: 48,
           child: FilledButton.icon(
-            onPressed: state.isBusy
+            onPressed: (!canEdit || state.isBusy)
                 ? null
                 : () => ref.read(systemAdminProvider.notifier).runSmartCacheClean(),
             icon: AppIcons.build(AppIcons.broom, size: 18, color: tokens.onAccent),
@@ -297,7 +296,7 @@ class _MobileSystemTabState extends ConsumerState<MobileSystemTab> {
         SizedBox(
           height: 48,
           child: OutlinedButton.icon(
-            onPressed: state.isBusy
+            onPressed: (!canEdit || state.isBusy)
                 ? null
                 : () => ref.read(systemAdminProvider.notifier).createLocalBackupNow(),
             icon: AppIcons.build(AppIcons.hardDrive, size: 18),
@@ -305,8 +304,22 @@ class _MobileSystemTabState extends ConsumerState<MobileSystemTab> {
           ),
         ),
         const SizedBox(height: 8),
-        MobileImportBackupButton(enabled: isAdmin && !state.isBusy),
+        MobileImportBackupButton(enabled: canEdit && !state.isBusy),
         const MobileUpdateCard(),
+        if (state.errorMessage != null) ...<Widget>[
+          const SizedBox(height: 8),
+          Container(
+            padding: const EdgeInsetsDirectional.all(10),
+            decoration: BoxDecoration(
+              color: tokens.dangerSoft,
+              borderRadius: BorderRadius.circular(10),
+            ),
+            child: Text(
+              state.errorMessage!,
+              style: TextStyle(color: tokens.danger, fontWeight: FontWeight.w700),
+            ),
+          ),
+        ],
         if (state.statusMessage != null) ...<Widget>[
           const SizedBox(height: 8),
           Text(
@@ -317,16 +330,6 @@ class _MobileSystemTabState extends ConsumerState<MobileSystemTab> {
       ],
     );
   }
-}
-
-class MobileSubscriptionTab extends StatelessWidget {
-  const MobileSubscriptionTab({super.key});
-
-  @override
-  Widget build(BuildContext context) => ListView(
-    padding: const EdgeInsetsDirectional.all(14),
-    children: const <Widget>[MobileLicenseActivationCard()],
-  );
 }
 
 class _Card extends StatelessWidget {

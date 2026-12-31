@@ -129,7 +129,7 @@ class _DesktopJournalTabState extends ConsumerState<DesktopJournalTab> {
 
   Widget _buildJournalGrid(ShiftJournalState state, AppTokens tokens) {
     return DesktopDataGrid(
-      minWidth: 660,
+      minWidth: 720,
       columns: const <DesktopGridColumn>[
         DesktopGridColumn(label: 'الوقت', fixedWidth: 90),
         DesktopGridColumn(label: 'القسم', fixedWidth: 120),
@@ -312,13 +312,18 @@ class _ShiftKpi extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      width: 148,
+      width: 140,
       padding: const EdgeInsetsDirectional.symmetric(horizontal: 10, vertical: 8),
       decoration: BoxDecoration(color: bg, borderRadius: BorderRadius.circular(10)),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: <Widget>[
-          Text(label, style: TextStyle(fontSize: 11, color: color)),
+          Text(
+            label,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: TextStyle(fontSize: 12, color: color),
+          ),
           const SizedBox(height: 2),
           Directionality(
             textDirection: TextDirection.ltr,

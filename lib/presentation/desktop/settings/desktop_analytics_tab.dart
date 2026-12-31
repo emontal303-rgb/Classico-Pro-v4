@@ -68,7 +68,7 @@ class _DesktopAnalyticsTabState extends ConsumerState<DesktopAnalyticsTab> {
                 child: Text(
                   '${snap.elapsedMs} ms',
                   style: AppTypography.tabular(
-                    TextStyle(fontSize: 11, color: tokens.textMuted),
+                    TextStyle(fontSize: 12, color: tokens.textMuted),
                   ),
                 ),
               ),
@@ -196,7 +196,7 @@ class _DesktopAnalyticsTabState extends ConsumerState<DesktopAnalyticsTab> {
                     Expanded(
                       child: BiChartCard(
                         title: '8. تحليل الديون (المحصل مقابل المتبقي + أعلى 5)',
-                        height: 270,
+                        height: 330,
                         child: Column(
                           children: <Widget>[
                             Expanded(
@@ -212,9 +212,16 @@ class _DesktopAnalyticsTabState extends ConsumerState<DesktopAnalyticsTab> {
                               Divider(color: tokens.borderSubtle),
                               for (final BiLabeledValue d in snap.top5Debtors)
                                 Row(
-                                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
                                   children: <Widget>[
-                                    Text(d.label, style: const TextStyle(fontSize: 12)),
+                                    Expanded(
+                                      child: Text(
+                                        d.label,
+                                        maxLines: 1,
+                                        overflow: TextOverflow.ellipsis,
+                                        style: const TextStyle(fontSize: 12),
+                                      ),
+                                    ),
+                                    const SizedBox(width: 8),
                                     Directionality(
                                       textDirection: TextDirection.ltr,
                                       child: Text(
@@ -235,7 +242,7 @@ class _DesktopAnalyticsTabState extends ConsumerState<DesktopAnalyticsTab> {
                     Expanded(
                       child: BiChartCard(
                         title: '9. صافي الأرباح الشهرية (آخر 12 شهراً)',
-                        height: 270,
+                        height: 330,
                         child: BiBarChart(
                           items: snap.monthlyProfits12m,
                           primaryColor: tokens.accentStrong,

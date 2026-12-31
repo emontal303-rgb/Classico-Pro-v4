@@ -108,7 +108,9 @@ class MobilePaymentSplitFields extends StatelessWidget {
                 selectedColor: tokens.accentSoft,
                 onSelected: (_) => onModeChanged(m),
                 labelStyle: TextStyle(
-                  color: mode == m ? tokens.accent : tokens.textPrimary,
+                  color: mode == m
+                      ? (tokens.isDark ? tokens.accent : tokens.accentStrong)
+                      : tokens.textPrimary,
                   fontWeight: mode == m ? FontWeight.w800 : FontWeight.w600,
                 ),
               ),

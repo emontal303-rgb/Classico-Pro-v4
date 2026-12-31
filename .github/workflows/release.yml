@@ -278,11 +278,14 @@ jobs:
           MIN_SUPPORTED: ${{ github.event.inputs.min_supported_version }}
         run: |
           python3 - <<'PY'
-          import hashlib, json, os, datetime
+          import hashlib, json, os, re, datetime
           tag = os.environ["TAG"]
           ver = tag.removeprefix("v")
           repo = os.environ["REPO"]
-          min_sup = os.environ.get("MIN_SUPPORTED", "").strip() or None
+          raw_min = os.environ.get("MIN_SUPPORTED", "").strip()
+          if raw_min and not re.match(r"^\d+\.\d+\.\d+$", raw_min):
+              raise SystemExit(f"Invalid min_supported_version (expected X.Y.Z): {raw_min}")
+          min_sup = raw_min or None
           base = f"https://github.com/{repo}/releases/download/{tag}"
 
           def meta(fname):

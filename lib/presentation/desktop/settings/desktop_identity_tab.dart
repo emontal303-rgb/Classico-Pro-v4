@@ -159,9 +159,13 @@ class _DesktopIdentityTabState extends ConsumerState<DesktopIdentityTab> {
         // Dynamic device_pricing_types manager
         Row(
           children: <Widget>[
-            Text(
-              'إعدادات تسعير الأجهزة (PS4 / PS5 / مخصص)',
-              style: Theme.of(context).textTheme.titleMedium,
+            Expanded(
+              child: Text(
+                'إعدادات تسعير الأجهزة (PS4 / PS5 / مخصص)',
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: Theme.of(context).textTheme.titleMedium,
+              ),
             ),
             const Spacer(),
             FilledButton.icon(

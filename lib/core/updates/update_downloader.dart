@@ -38,7 +38,15 @@ class UpdateDownloader {
     if (uri == null || !uri.hasAuthority) {
       throw const UpdateException('INVALID_URL', 'رابط التحديث غير صالح.');
     }
-    if (uri.scheme == 'https') return uri;
+    if (uri.scheme == 'https') {
+      if (!allowInsecureLocalhost && _isPrivateOrLoopbackHost(uri.host)) {
+        throw const UpdateException(
+          'BLOCKED_HOST',
+          'عنوان خادم التحديث الداخلي غير مسموح به.',
+        );
+      }
+      return uri;
+    }
     if (allowInsecureLocalhost &&
         uri.scheme == 'http' &&
         (uri.host == '127.0.0.1' || uri.host == 'localhost')) {
@@ -48,6 +56,24 @@ class UpdateDownloader {
       'INSECURE_URL',
       'يجب أن يستخدم رابط التحديث بروتوكول HTTPS الآمن.',
     );
+  }
+
+  static bool _isPrivateOrLoopbackHost(String rawHost) {
+    final String host = rawHost.trim().toLowerCase();
+    if (host == 'localhost' || host == '::1' || host == '0.0.0.0') return true;
+    final List<String> parts = host.split('.');
+    if (parts.length == 4 && parts.every((String p) => int.tryParse(p) != null)) {
+      final int a = int.parse(parts[0]);
+      final int b = int.parse(parts[1]);
+      if (a == 10 || a == 127 || a == 0) return true;
+      if (a == 169 && b == 254) return true;
+      if (a == 172 && b >= 16 && b <= 31) return true;
+      if (a == 192 && b == 168) return true;
+    }
+    if (host.startsWith('fc') || host.startsWith('fd') || host.startsWith('fe80:')) {
+      return true;
+    }
+    return false;
   }
 
   /// Computes lowercase hex SHA-256 digest for [file].
@@ -212,6 +238,7 @@ class UpdateDownloader {
               : 0);
 
     if (total > maxDownloadBytes) {
+      await resp.stream.drain<void>();
       throw const UpdateException(
         'FILE_TOO_LARGE',
         'حجم ملف التحديث يتجاوز الحد الآمن المسموح.',

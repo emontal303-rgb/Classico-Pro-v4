@@ -27,6 +27,15 @@ export function assertSafeTargetRef(urlOrRef) {
   }
 }
 
+export function buildSupabaseHeaders(serviceKey, extra = {}) {
+  const key = String(serviceKey || '');
+  const headers = { apikey: key, ...extra };
+  if (!key.startsWith('sb_')) {
+    headers.Authorization = `Bearer ${key}`;
+  }
+  return headers;
+}
+
 export function extractProjectRef(url) {
   const m = String(url || '').match(/^https:\/\/([a-z0-9-]+)\.supabase\.co/i);
   return m ? m[1].toLowerCase() : '';
@@ -38,7 +47,7 @@ export function extractProjectRef(url) {
  * Never uses binary float multiplication `x * 100`.
  */
 export function egpToPiasters(value) {
-  if (value === null || value === undefined || value === '') return 0n;
+  if (value === null || value === undefined || value === '' || typeof value === 'boolean') return 0n;
   let str;
   if (typeof value === 'bigint') return value * 100n;
   if (typeof value === 'number') {

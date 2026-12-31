@@ -25,14 +25,14 @@ class BiKpiTile extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: <Widget>[
-          Text(label, style: TextStyle(fontSize: 12, color: color)),
-          const SizedBox(height: 2),
+          Text(label, style: TextStyle(fontSize: 12.5, color: color, fontWeight: FontWeight.w600)),
+          const SizedBox(height: 4),
           Directionality(
             textDirection: TextDirection.ltr,
             child: Text(
               Money.fromPiasters(piasters).formatEgp(),
               style: AppTypography.tabular(
-                TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: color),
+                TextStyle(fontSize: 18, fontWeight: FontWeight.w800, color: color),
               ),
             ),
           ),
@@ -60,14 +60,16 @@ class BiMiniKpi extends StatelessWidget {
       children: <Widget>[
         Text(
           label,
-          style: TextStyle(fontSize: 11, color: AppTokens.of(context).textMuted),
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+          style: TextStyle(fontSize: 12, color: AppTokens.of(context).textMuted),
         ),
         Directionality(
           textDirection: TextDirection.ltr,
           child: Text(
             value,
             style: AppTypography.tabular(
-              TextStyle(fontSize: 13, fontWeight: FontWeight.w800, color: color),
+              TextStyle(fontSize: 14, fontWeight: FontWeight.w800, color: color),
             ),
           ),
         ),

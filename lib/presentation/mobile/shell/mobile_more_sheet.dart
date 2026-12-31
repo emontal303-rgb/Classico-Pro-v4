@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:classico_pro/app/app_providers.dart';
 import 'package:classico_pro/app/app_routes.dart';
 import 'package:classico_pro/core/icons/app_icons.dart';
+import 'package:classico_pro/core/security/access_control_service.dart';
 import 'package:classico_pro/core/theme/app_tokens.dart';
 import 'package:classico_pro/core/theme/app_typography.dart';
 import 'package:classico_pro/core/ui_services/connectivity_service.dart';
@@ -72,19 +73,24 @@ class MobileMoreSheet extends ConsumerWidget {
             ),
             const SizedBox(height: 12),
             for (final AppDestination d in AppRoutes.mobileSecondary)
-              Padding(
-                padding: const EdgeInsetsDirectional.only(bottom: 8),
-                child: _SecondaryRouteTile(
-                  destination: d,
-                  isActive:
-                      AppRoutes.destinations.indexOf(d) == currentBranchIndex,
-                  onTap: () {
-                    Navigator.of(context).pop(
-                      AppRoutes.destinations.indexOf(d),
-                    );
-                  },
+              if (d.section != AppSection.gamepad &&
+                  (d.section == AppSection.settings ||
+                      !ref
+                          .watch(hiddenSystemPagesProvider)
+                          .contains(d.section.name)))
+                Padding(
+                  padding: const EdgeInsetsDirectional.only(bottom: 8),
+                  child: _SecondaryRouteTile(
+                    destination: d,
+                    isActive:
+                        AppRoutes.destinations.indexOf(d) == currentBranchIndex,
+                    onTap: () {
+                      Navigator.of(context).pop(
+                        AppRoutes.destinations.indexOf(d),
+                      );
+                    },
+                  ),
                 ),
-              ),
             const SizedBox(height: 8),
             Divider(color: tokens.borderSubtle),
             const SizedBox(height: 12),
@@ -220,7 +226,9 @@ class _SecondaryRouteTile extends StatelessWidget {
                     Text(
                       destination.label,
                       style: Theme.of(context).textTheme.titleSmall?.copyWith(
-                        color: isActive ? tokens.accent : tokens.textPrimary,
+                        color: isActive
+                            ? (tokens.isDark ? tokens.accent : tokens.accentStrong)
+                            : tokens.textPrimary,
                       ),
                     ),
                     Text(

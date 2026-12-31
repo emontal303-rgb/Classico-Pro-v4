@@ -22,6 +22,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import {
   assertSafeTargetRef,
+  buildSupabaseHeaders,
   readJsonStripBom,
   writeJsonNoBom,
 } from './lib/migration_utils.mjs';
@@ -79,12 +80,10 @@ async function upsertBatched(baseUrl, serviceKey, table, rows, { onConflict, ign
     const url = `${baseUrl.replace(/\/$/, '')}/rest/v1/${table}?on_conflict=${encodeURIComponent(onConflict)}`;
     const res = await fetch(url, {
       method: 'POST',
-      headers: {
-        apikey: serviceKey,
-        Authorization: `Bearer ${serviceKey}`,
+      headers: buildSupabaseHeaders(serviceKey, {
         'Content-Type': 'application/json',
         Prefer: prefer,
-      },
+      }),
       body: JSON.stringify(batch),
     });
     if (!res.ok) {
@@ -100,12 +99,10 @@ async function uploadLogoToStorage(baseUrl, serviceKey, logoAsset) {
   const url = `${baseUrl.replace(/\/$/, '')}/storage/v1/object/tenant-media/${logoAsset.objectKey}`;
   const res = await fetch(url, {
     method: 'POST',
-    headers: {
-      apikey: serviceKey,
-      Authorization: `Bearer ${serviceKey}`,
+    headers: buildSupabaseHeaders(serviceKey, {
       'Content-Type': logoAsset.mime,
       'x-upsert': 'true',
-    },
+    }),
     body: bytes,
   });
   if (!res.ok) {

@@ -350,40 +350,37 @@ class _MobileRoomCard extends StatelessWidget {
               ),
             )
           else
-            Row(
+            Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
               children: <Widget>[
-                Expanded(
-                  child: SizedBox(
-                    height: ms.minTouchTarget,
-                    child: OutlinedButton(
-                      onPressed: onAddOrder,
-                      child: const Text('+ طلب'),
+                SizedBox(
+                  height: ms.minTouchTarget,
+                  child: FilledButton(
+                    style: FilledButton.styleFrom(
+                      backgroundColor: tokens.danger,
+                      foregroundColor: Theme.of(context).colorScheme.onError,
                     ),
+                    onPressed: onCheckout,
+                    child: const Text('إيقاف وحساب'),
                   ),
                 ),
-                const SizedBox(width: 8),
-                Expanded(
-                  child: SizedBox(
-                    height: ms.minTouchTarget,
-                    child: FilledButton(
-                      style: FilledButton.styleFrom(
-                        backgroundColor: tokens.danger,
-                        foregroundColor: Theme.of(context).colorScheme.onError,
+                const SizedBox(height: 8),
+                Row(
+                  children: <Widget>[
+                    Expanded(
+                      child: SizedBox(
+                        height: ms.minTouchTarget,
+                        child: OutlinedButton(onPressed: onAddOrder, child: const Text('+ طلب')),
                       ),
-                      onPressed: onCheckout,
-                      child: const Text('إيقاف وحساب'),
                     ),
-                  ),
-                ),
-                const SizedBox(width: 8),
-                Expanded(
-                  child: SizedBox(
-                    height: ms.minTouchTarget,
-                    child: OutlinedButton(
-                      onPressed: onTransfer,
-                      child: const Text('ترحيل'),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: SizedBox(
+                        height: ms.minTouchTarget,
+                        child: OutlinedButton(onPressed: onTransfer, child: const Text('ترحيل')),
+                      ),
                     ),
-                  ),
+                  ],
                 ),
               ],
             ),

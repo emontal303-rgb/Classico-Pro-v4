@@ -11,6 +11,19 @@ export function computeLegacyMetrics(legacy) {
   const openLounge = Array.isArray(legacy.classico_lounge_invoices) ? legacy.classico_lounge_invoices : [];
   const histLounge = Array.isArray(legacy.classico_lounge_history) ? legacy.classico_lounge_history : [];
   const customers = Array.isArray(legacy.classico_customers) ? legacy.classico_customers : [];
+  const clientsDir = Array.isArray(legacy.classico_clients_dir) ? legacy.classico_clients_dir : [];
+  const normKey = (s) => String(s || '').trim().replace(/\s+/g, ' ').toLowerCase();
+  const seenCustIds = new Set(customers.map((c) => String(c.originalCustomerId || c.id || c.name || '').trim()).filter(Boolean));
+  const seenCustNames = new Set(customers.map((c) => normKey(c.name)).filter(Boolean));
+  let unifiedActiveCustomers = customers.length;
+  for (const d of clientsDir) {
+    const legId = String(d.originalCustomerId || d.id || d.name || '').trim();
+    const nk = normKey(d.name);
+    if (!legId || seenCustIds.has(legId) || (nk && seenCustNames.has(nk))) continue;
+    seenCustIds.add(legId);
+    if (nk) seenCustNames.add(nk);
+    unifiedActiveCustomers += 1;
+  }
   const expenses = [
     ...(Array.isArray(legacy.classico_expenses) ? legacy.classico_expenses : []),
     ...(Array.isArray(legacy.classico_archived_expenses) ? legacy.classico_archived_expenses : []),
@@ -95,7 +108,7 @@ export function computeLegacyMetrics(legacy) {
     open_lounge_total_piasters: openLoungeSumP,
     closed_lounge_count: BigInt(histLounge.length),
     closed_lounge_total_piasters: histLoungeSumP,
-    active_customers_count: BigInt(customers.length),
+    active_customers_count: BigInt(unifiedActiveCustomers),
     customer_debts_piasters: custDebtP,
     customer_payments_piasters: custPayP,
     customer_net_balance_piasters: custDebtP - custPayP,

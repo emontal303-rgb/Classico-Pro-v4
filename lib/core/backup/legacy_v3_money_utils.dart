@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'dart:io';
 import 'dart:typed_data';
 
+import 'package:classico_pro/core/security/rbac_catalog.dart';
 import 'package:crypto/crypto.dart';
 import 'package:path/path.dart' as p;
 
@@ -11,7 +12,7 @@ abstract final class LegacyV3MoneyUtils {
   /// Parses legacy decimal EGP (supports Arabic-Indic digits & `٫`) into
   /// exact integer piasters using half-up rounding (zero float drift!).
   static int egpToPiasters(Object? raw) {
-    if (raw == null) return 0;
+    if (raw == null || raw is bool) return 0;
     String s;
     if (raw is int) return raw * 100;
     if (raw is num) {
@@ -195,5 +196,29 @@ abstract final class LegacyV3MoneyUtils {
       await f.writeAsBytes(bytes, flush: true);
     }
     return (fileName: fileName, objectKey: objectKey, hash: hash);
+  }
+
+  /// Converts legacy `permissions` map to Classico Pro v4 RBAC module map,
+  /// preserving explicit per-module `full`/`view` grants for non-admin staff.
+  static Map<String, AccessLevel> convertLegacyPermissions(Object? rawPerms) {
+    final Map<String, AccessLevel> result = <String, AccessLevel>{
+      for (final RbacModuleDef m in RbacCatalog.modules) m.key: AccessLevel.hidden,
+    };
+    if (rawPerms is! Map<Object?, Object?>) {
+      return RbacCatalog.cashierPreset();
+    }
+    bool anyMapped = false;
+    for (final RbacModuleDef m in RbacCatalog.modules) {
+      if (!rawPerms.containsKey(m.key)) continue;
+      final Object? v = rawPerms[m.key];
+      if (v == true || v == 'full' || v == 'edit') {
+        result[m.key] = AccessLevel.full;
+        anyMapped = true;
+      } else if (v == 'view' || v == 'read') {
+        result[m.key] = AccessLevel.view;
+        anyMapped = true;
+      }
+    }
+    return anyMapped ? result : RbacCatalog.cashierPreset();
   }
 }

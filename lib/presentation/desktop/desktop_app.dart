@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:classico_pro/app/app_providers.dart';
 import 'package:classico_pro/app/app_routes.dart';
+import 'package:classico_pro/core/database/app_database_provider.dart';
 import 'package:classico_pro/core/security/license_models.dart';
 import 'package:classico_pro/core/security/license_service.dart';
 import 'package:classico_pro/core/security/staff_session.dart';
@@ -40,8 +41,11 @@ class DesktopApp extends ConsumerStatefulWidget {
 }
 
 class _DesktopAppState extends ConsumerState<DesktopApp> with WindowListener {
+  static const MethodChannel _windowThemeChannel =
+      MethodChannel('classico_pro/window_theme');
   late final GoRouter _router;
   bool _confirmingClose = false;
+  bool? _lastAppliedDark;
 
   @override
   void initState() {
@@ -50,10 +54,32 @@ class _DesktopAppState extends ConsumerState<DesktopApp> with WindowListener {
     if (widget.enableWindowManager) {
       windowManager.addListener(this);
       unawaited(windowManager.setPreventClose(true));
-      Future<void>.microtask(
-        () => ref.read(updateProvider.notifier).startScheduledChecks(),
-      );
+      Future<void>.microtask(() {
+        _syncNativeWindowTheme(ref.read(themeModeProvider) != ThemeMode.light);
+        ref.read(updateProvider.notifier).startScheduledChecks();
+      });
     }
+  }
+
+  void _syncNativeWindowTheme(bool isDark) {
+    if (!widget.enableWindowManager || _lastAppliedDark == isDark) {
+      return;
+    }
+    _lastAppliedDark = isDark;
+    unawaited(
+      _windowThemeChannel
+          .invokeMethod<bool>('setDarkMode', isDark)
+          .onError((Object _, StackTrace _) => false),
+    );
+    unawaited(
+      windowManager
+          .setBackgroundColor(
+            isDark ? AppTokens.dark.canvas : AppTokens.light.canvas,
+          )
+          .onError((Object _, StackTrace _) {
+            debugPrint('DesktopApp: failed to sync native window background.');
+          }),
+    );
   }
 
   @override
@@ -90,8 +116,18 @@ class _DesktopAppState extends ConsumerState<DesktopApp> with WindowListener {
             cancelLabel: 'البقاء',
           );
       if (confirmed) {
+        // Hide immediately so exit feels instant while SQLite flushes WAL safely.
+        await windowManager.hide();
         await windowManager.setPreventClose(false);
-        await windowManager.destroy();
+        try {
+          await ref
+              .read(appDatabaseProvider)
+              .close()
+              .timeout(const Duration(seconds: 3));
+        } on Object catch (e) {
+          debugPrint('DesktopApp: database close skipped on exit: $e');
+        }
+        await windowManager.close();
       }
     } finally {
       _confirmingClose = false;
@@ -102,6 +138,16 @@ class _DesktopAppState extends ConsumerState<DesktopApp> with WindowListener {
   Widget build(BuildContext context) {
     final ThemeMode themeMode = ref.watch(themeModeProvider);
     final double textScale = ref.watch(textScaleProvider);
+    ref.listen<ThemeMode>(themeModeProvider, (ThemeMode? _, ThemeMode next) {
+      _syncNativeWindowTheme(next != ThemeMode.light);
+    });
+    if (_lastAppliedDark == null) {
+      WidgetsBinding.instance.addPostFrameCallback((Duration _) {
+        if (mounted) {
+          _syncNativeWindowTheme(themeMode != ThemeMode.light);
+        }
+      });
+    }
 
     return MaterialApp.router(
       title: 'Classico Pro',

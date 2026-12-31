@@ -8,6 +8,7 @@ import 'package:classico_pro/core/security/staff_session.dart';
 import 'package:classico_pro/core/theme/app_tokens.dart';
 import 'package:classico_pro/core/theme/app_typography.dart';
 import 'package:classico_pro/core/ui_services/toast_service.dart';
+import 'package:classico_pro/presentation/desktop/gamepad_tester/desktop_dualsense_visualizer.dart';
 import 'package:classico_pro/presentation/desktop/gamepad_tester/desktop_gamepad_scorecard.dart';
 import 'package:classico_pro/presentation/desktop/gamepad_tester/desktop_stick_radar.dart';
 import 'package:flutter/material.dart';
@@ -191,44 +192,17 @@ class _DesktopGamepadViewState extends ConsumerState<DesktopGamepadView> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: <Widget>[
-                      Text('الأزرار والزناد (LTR Visualizer)', style: Theme.of(context).textTheme.titleSmall),
-                      const SizedBox(height: 10),
+                      Text('المعاينة الحية لذراع التحكم (DualSense)', style: Theme.of(context).textTheme.titleSmall),
+                      const SizedBox(height: 12),
+                      DesktopDualSenseVisualizer(state: g),
+                      const SizedBox(height: 14),
                       Directionality(
                         textDirection: TextDirection.ltr,
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                        child: Row(
                           children: <Widget>[
-                            Wrap(
-                              spacing: 6,
-                              runSpacing: 6,
-                              children: PadButtonId.values.map((PadButtonId b) {
-                                final bool active = g.pressedButtons.contains(b);
-                                return Container(
-                                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-                                  decoration: BoxDecoration(
-                                    color: active ? t.accent : t.surfaceElevated,
-                                    borderRadius: BorderRadius.circular(8),
-                                    border: Border.all(color: active ? t.accent : t.borderSubtle),
-                                  ),
-                                  child: Text(
-                                    b.label,
-                                    style: TextStyle(
-                                      fontSize: 12,
-                                      fontWeight: FontWeight.w700,
-                                      color: active ? t.onAccent : t.textSecondary,
-                                    ),
-                                  ),
-                                );
-                              }).toList(growable: false),
-                            ),
-                            const SizedBox(height: 14),
-                            Row(
-                              children: <Widget>[
-                                Expanded(child: _TriggerBar(label: 'L2 / LT', value: g.l2Value)),
-                                const SizedBox(width: 12),
-                                Expanded(child: _TriggerBar(label: 'R2 / RT', value: g.r2Value)),
-                              ],
-                            ),
+                            Expanded(child: _TriggerBar(label: 'L2 / LT', value: g.l2Value)),
+                            const SizedBox(width: 12),
+                            Expanded(child: _TriggerBar(label: 'R2 / RT', value: g.r2Value)),
                           ],
                         ),
                       ),

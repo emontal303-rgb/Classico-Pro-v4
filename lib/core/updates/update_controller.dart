@@ -5,6 +5,7 @@ import 'package:classico_pro/core/backup/backup_engine.dart';
 import 'package:classico_pro/core/config/app_config.dart';
 import 'package:classico_pro/core/database/app_database.dart';
 import 'package:classico_pro/core/database/app_database_provider.dart';
+import 'package:classico_pro/core/ui_services/toast_service.dart';
 import 'package:classico_pro/core/updates/update_models.dart';
 import 'package:classico_pro/core/updates/update_service.dart';
 import 'package:device_info_plus/device_info_plus.dart';
@@ -66,7 +67,7 @@ final Provider<UpdateService> updateServiceProvider = Provider<UpdateService>(
           final AndroidDeviceInfo info = await DeviceInfoPlugin().androidInfo;
           return info.supportedAbis;
         } on Object {
-          return const <String>['arm64-v8a'];
+          return const <String>[];
         }
       },
     );
@@ -115,6 +116,19 @@ class UpdateController extends Notifier<UpdateState> {
       final UpdateState next = await service.checkForUpdate(previous: state);
       if (!ref.mounted) return;
       state = next;
+      if (!silent) {
+        if (next.phase == UpdatePhase.available && next.manifest != null) {
+          ref.read(toastProvider.notifier).info(
+            'يتوفر تحديث جديد (${next.manifest!.version}) جاهز للتنزيل.',
+            title: 'تحديث جديد',
+          );
+        } else if (next.phase == UpdatePhase.upToDate) {
+          ref.read(toastProvider.notifier).success(
+            'أنت تستخدم أحدث إصدار (${next.currentVersion}) بالفعل.',
+            title: 'التطبيق محدّث',
+          );
+        }
+      }
     } on UpdateException catch (e) {
       if (!ref.mounted) return;
       if (!silent) {
@@ -122,14 +136,17 @@ class UpdateController extends Notifier<UpdateState> {
           phase: UpdatePhase.failed,
           errorMessage: e.message,
         );
+        ref.read(toastProvider.notifier).error(e.message, title: 'فحص التحديثات');
       }
     } on Object catch (e) {
       if (!ref.mounted) return;
       if (!silent) {
+        final String msg = 'تعذر الاتصال بخادم التحديثات: $e';
         state = state.copyWith(
           phase: UpdatePhase.failed,
-          errorMessage: 'تعذر الاتصال بخادم التحديثات: $e',
+          errorMessage: msg,
         );
+        ref.read(toastProvider.notifier).error(msg, title: 'فحص التحديثات');
       }
     }
   }
@@ -167,6 +184,10 @@ class UpdateController extends Notifier<UpdateState> {
         phase: UpdatePhase.readyToInstall,
         downloadedFilePath: file.path,
         statusMessage: 'تم التنزيل والتحقق من SHA-256 بنجاح. جاهز للتثبيت.',
+      );
+      ref.read(toastProvider.notifier).success(
+        'تم تنزيل التحديث ${manifest.version} والتحقق من سلامته بنجاح.',
+        title: 'جاهز للتثبيت',
       );
     } on UpdateException catch (e) {
       if (!ref.mounted || _downloadRunId != runId) return;

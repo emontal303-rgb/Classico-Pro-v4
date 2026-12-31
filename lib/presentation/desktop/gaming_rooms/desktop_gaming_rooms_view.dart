@@ -7,6 +7,7 @@ import 'package:classico_pro/core/theme/app_tokens.dart';
 import 'package:classico_pro/core/transfers/transfer_models.dart';
 import 'package:classico_pro/core/ui_services/queued_dialog_service.dart';
 import 'package:classico_pro/core/ui_services/toast_service.dart';
+import 'package:classico_pro/presentation/desktop/common/desktop_resizable_split.dart';
 import 'package:classico_pro/presentation/desktop/gaming_rooms/desktop_room_dialogs.dart';
 import 'package:classico_pro/presentation/desktop/gaming_rooms/desktop_room_side_panel.dart';
 import 'package:classico_pro/presentation/desktop/gaming_rooms/desktop_room_table_panel.dart';
@@ -286,12 +287,8 @@ class _DesktopGamingRoomsViewState
 
     return Padding(
       padding: EdgeInsetsDirectional.all(ds.panelPadding),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: <Widget>[
-          // RTL start (right side): main table matching devices_reference.jpg
-          Expanded(
-            child: DesktopRoomTablePanel(
+      child: DesktopResizableSplit(
+        main: DesktopRoomTablePanel(
               state: st,
               onSelectDevice: (String id) =>
                   ref.read(gamingRoomsProvider.notifier).selectDevice(id),
@@ -300,11 +297,9 @@ class _DesktopGamingRoomsViewState
               onAddTable: (String cat) => unawaited(_addAuto(cat)),
               onAddOther: () => unawaited(_addOtherPrompt()),
               onOpenTournaments: _showTournamentsRoadmapNotice,
-            ),
-          ),
-          SizedBox(width: ds.sectionGap),
-          // RTL end (left side): settings & orders side panel
-          DesktopRoomSidePanel(
+        ),
+        // RTL end (left side): resizable settings & orders side panel
+        sidePanel: DesktopRoomSidePanel(
             room: selected,
             pricingTypes: st.pricingTypes,
             menuItems: st.menuItems,
@@ -368,8 +363,7 @@ class _DesktopGamingRoomsViewState
             onShowAllOrders: () {
               if (selected != null) _showAllOrdersDialog(selected);
             },
-          ),
-        ],
+        ),
       ),
     );
   }

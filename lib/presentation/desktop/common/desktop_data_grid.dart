@@ -24,7 +24,7 @@ class DesktopGridRow {
     required this.cells,
     this.backgroundColor,
     this.leadingAccentColor,
-    this.height = 44,
+    this.height = 48,
     this.selected = false,
     this.onTap,
     this.onToggleSelect,
@@ -35,7 +35,7 @@ class DesktopGridRow {
     this.key,
     required Widget banner,
     this.backgroundColor,
-    this.height = 34,
+    this.height = 40,
   }) : cells = const <Widget>[],
        leadingAccentColor = null,
        selected = false,
@@ -96,7 +96,7 @@ class DesktopDataGrid extends StatelessWidget {
             children: <Widget>[
               // Sticky heading row
               Container(
-                constraints: const BoxConstraints(minHeight: 40),
+                constraints: const BoxConstraints(minHeight: 44),
                 padding: const EdgeInsetsDirectional.symmetric(horizontal: 12, vertical: 6),
                 decoration: BoxDecoration(
                   color: tokens.surfaceHeader,

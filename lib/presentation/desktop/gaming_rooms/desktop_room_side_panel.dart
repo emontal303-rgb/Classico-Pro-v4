@@ -1,4 +1,5 @@
 import 'package:classico_pro/core/accounting/money.dart';
+import 'package:classico_pro/core/accounting/money_input_formatter.dart';
 import 'package:classico_pro/core/database/app_database.dart';
 import 'package:classico_pro/core/icons/app_icons.dart';
 import 'package:classico_pro/core/operations/gaming_rooms_controller.dart';
@@ -83,7 +84,6 @@ class _DesktopRoomSidePanelState extends State<DesktopRoomSidePanel> {
     final bool running = room?.isRunning ?? false;
 
     return Container(
-      width: 318,
       padding: EdgeInsetsDirectional.all(ds.panelPadding),
       decoration: BoxDecoration(
         color: tokens.surface,
@@ -138,6 +138,14 @@ class _DesktopRoomSidePanelState extends State<DesktopRoomSidePanel> {
                 ),
                 const SizedBox(height: 12),
                 // REQUIRED: Dynamic pricing type dropdown DIRECTLY above سعر الساعة
+                Text(
+                  'نوع الجهاز / الفئة',
+                  style: Theme.of(context).textTheme.labelMedium?.copyWith(
+                    color: tokens.textSecondary,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+                const SizedBox(height: 6),
                 DropdownButtonFormField<String>(
                   isExpanded: true,
                   initialValue: widget.pricingTypes.any(
@@ -146,8 +154,11 @@ class _DesktopRoomSidePanelState extends State<DesktopRoomSidePanel> {
                       ? _selectedPricingTypeId
                       : null,
                   decoration: const InputDecoration(
-                    labelText: 'نوع الجهاز / الفئة',
-                    isDense: true,
+                    hintText: 'اختر الفئة',
+                    contentPadding: EdgeInsetsDirectional.symmetric(
+                      horizontal: 12,
+                      vertical: 10,
+                    ),
                   ),
                   items: widget.pricingTypes
                       .map(
@@ -191,6 +202,9 @@ class _DesktopRoomSidePanelState extends State<DesktopRoomSidePanel> {
                         keyboardType: const TextInputType.numberWithOptions(
                           decimal: true,
                         ),
+                        inputFormatters: const <MoneyTextInputFormatter>[
+                          MoneyTextInputFormatter(),
+                        ],
                         style: AppTypography.tabular(
                           Theme.of(context).textTheme.titleMedium ??
                               const TextStyle(fontSize: 15),
@@ -206,17 +220,34 @@ class _DesktopRoomSidePanelState extends State<DesktopRoomSidePanel> {
                 const SizedBox(height: 6),
                 Row(
                   children: <Widget>[
-                    Checkbox(
-                      value: _prepaidEnabled,
-                      onChanged: running
-                          ? null
-                          : (bool? v) =>
-                                setState(() => _prepaidEnabled = v ?? false),
-                    ),
                     Expanded(
-                      child: Text(
-                        'الدفع المسبق (\u2066Prepaid\u2069)',
-                        style: Theme.of(context).textTheme.bodySmall,
+                      child: MergeSemantics(
+                        child: InkWell(
+                          borderRadius: BorderRadius.circular(8),
+                          onTap: running
+                              ? null
+                              : () => setState(
+                                    () => _prepaidEnabled = !_prepaidEnabled,
+                                  ),
+                          child: Row(
+                            children: <Widget>[
+                              Checkbox(
+                                value: _prepaidEnabled,
+                                onChanged: running
+                                    ? null
+                                    : (bool? v) => setState(
+                                          () => _prepaidEnabled = v ?? false,
+                                        ),
+                              ),
+                              Expanded(
+                                child: Text(
+                                  'الدفع المسبق (\u2066Prepaid\u2069)',
+                                  style: Theme.of(context).textTheme.bodySmall,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
                       ),
                     ),
                     if (_prepaidEnabled)

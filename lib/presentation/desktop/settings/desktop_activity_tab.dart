@@ -139,7 +139,7 @@ class _DesktopActivityTabState extends ConsumerState<DesktopActivityTab> {
                               item.action,
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
-                              style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: sevColor),
+                              style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: sevColor),
                             ),
                           ),
                           Text(item.summary, maxLines: 1, overflow: TextOverflow.ellipsis),

@@ -218,7 +218,7 @@ class _MobileArchiveViewState extends ConsumerState<MobileArchiveView> {
                               Text(
                                 item.badgeLabel,
                                 style: TextStyle(
-                                  fontSize: 10.5,
+                                  fontSize: 12,
                                   color: tokens.textMuted,
                                 ),
                               ),

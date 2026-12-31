@@ -103,9 +103,9 @@ class _DesktopArchiveViewState extends ConsumerState<DesktopArchiveView> {
                     child: state.isLoading && state.items.isEmpty
                         ? const Center(child: CircularProgressIndicator())
                         : DesktopDataGrid(
-                            minWidth: 760,
+                            minWidth: 900,
                             columns: const <DesktopGridColumn>[
-                              DesktopGridColumn(label: 'التاريخ والوقت', fixedWidth: 132),
+                              DesktopGridColumn(label: 'التاريخ والوقت', fixedWidth: 156),
                               DesktopGridColumn(label: 'البيان', flex: 2),
                               DesktopGridColumn(label: 'الفرع', fixedWidth: 100),
                               DesktopGridColumn(label: 'المسؤول', fixedWidth: 110),
@@ -130,7 +130,7 @@ class _DesktopArchiveViewState extends ConsumerState<DesktopArchiveView> {
                           label: Text(
                             state.isLoadingMore
                                 ? 'جارٍ التحميل...'
-                                : 'تحميل 50 سجل إضافي (Keyset)',
+                                : 'تحميل 50 سجل إضافي',
                           ),
                         ),
                       ),

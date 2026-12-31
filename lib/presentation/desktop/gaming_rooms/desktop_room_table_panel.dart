@@ -201,62 +201,70 @@ class DesktopRoomTablePanel extends ConsumerWidget {
               ),
               border: Border(top: BorderSide(color: tokens.borderSubtle)),
             ),
-            child: Row(
+            child: Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              alignment: WrapAlignment.spaceBetween,
               children: <Widget>[
-                FilledButton.icon(
-                  style: FilledButton.styleFrom(
-                    backgroundColor: tokens.info,
-                    foregroundColor: tokens.canvas,
-                  ),
-                  onPressed: onAddPlaystation,
-                  icon: AppIcons.build(AppIcons.add, size: 16, color: tokens.canvas),
-                  label: const Text('إضافة PlayStation'),
-                ),
-                const SizedBox(width: 8),
-                PopupMenuButton<String>(
-                  tooltip: 'إضافة ترابيزة',
-                  onSelected: onAddTable,
-                  color: tokens.surfaceElevated,
-                  itemBuilder: (BuildContext _) => const <PopupMenuEntry<String>>[
-                    PopupMenuItem<String>(value: 'billiard', child: Text('بلياردو')),
-                    PopupMenuItem<String>(value: 'ping_pong', child: Text('تنس طاولة')),
-                  ],
-                  child: Container(
-                    padding: const EdgeInsetsDirectional.symmetric(
-                      horizontal: 14,
-                      vertical: 9,
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 8,
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  children: <Widget>[
+                    FilledButton.icon(
+                      style: FilledButton.styleFrom(
+                        backgroundColor: tokens.info,
+                        foregroundColor: tokens.canvas,
+                      ),
+                      onPressed: onAddPlaystation,
+                      icon: AppIcons.build(AppIcons.add, size: 16, color: tokens.canvas),
+                      label: const Text('إضافة PlayStation'),
                     ),
-                    decoration: BoxDecoration(
-                      color: tokens.purple,
-                      borderRadius: BorderRadius.circular(ds.controlRadius),
-                    ),
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: <Widget>[
-                        AppIcons.build(
-                          AppIcons.add,
-                          size: 16,
-                          color: Theme.of(context).colorScheme.onSecondary,
-                        ),
-                        const SizedBox(width: 6),
-                        Text(
-                          'إضافة ترابيزة',
-                          style: TextStyle(
-                            color: Theme.of(context).colorScheme.onSecondary,
-                            fontWeight: FontWeight.w700,
-                          ),
-                        ),
+                    PopupMenuButton<String>(
+                      tooltip: 'إضافة ترابيزة',
+                      onSelected: onAddTable,
+                      color: tokens.surfaceElevated,
+                      itemBuilder: (BuildContext _) => const <PopupMenuEntry<String>>[
+                        PopupMenuItem<String>(value: 'billiard', child: Text('بلياردو')),
+                        PopupMenuItem<String>(value: 'ping_pong', child: Text('تنس طاولة')),
                       ],
+                      child: Container(
+                        padding: const EdgeInsetsDirectional.symmetric(
+                          horizontal: 14,
+                          vertical: 9,
+                        ),
+                        decoration: BoxDecoration(
+                          color: tokens.purple,
+                          borderRadius: BorderRadius.circular(ds.controlRadius),
+                        ),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: <Widget>[
+                            AppIcons.build(
+                              AppIcons.add,
+                              size: 16,
+                              color: Theme.of(context).colorScheme.onSecondary,
+                            ),
+                            const SizedBox(width: 6),
+                            Text(
+                              'إضافة ترابيزة',
+                              style: TextStyle(
+                                color: Theme.of(context).colorScheme.onSecondary,
+                                fontWeight: FontWeight.w700,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
                     ),
-                  ),
+                    OutlinedButton.icon(
+                      onPressed: onAddOther,
+                      icon: AppIcons.build(AppIcons.house, size: 16, color: tokens.textPrimary),
+                      label: const Text('أخرى'),
+                    ),
+                  ],
                 ),
-                const SizedBox(width: 8),
-                OutlinedButton.icon(
-                  onPressed: onAddOther,
-                  icon: AppIcons.build(AppIcons.house, size: 16, color: tokens.textPrimary),
-                  label: const Text('أخرى'),
-                ),
-                const Spacer(),
                 FilledButton.icon(
                   style: FilledButton.styleFrom(
                     backgroundColor: tokens.warning,

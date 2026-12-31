@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:classico_pro/core/accounting/money.dart';
+import 'package:classico_pro/core/accounting/money_input_formatter.dart';
 import 'package:classico_pro/core/catalog/menu_category_catalog.dart';
 import 'package:classico_pro/core/database/app_database.dart';
 import 'package:classico_pro/core/icons/app_icons.dart';
@@ -42,10 +43,10 @@ class _MobileMenuTabState extends ConsumerState<MobileMenuTab> {
       builder: (BuildContext ctx) => StatefulBuilder(
         builder: (BuildContext _, StateSetter setLocal) => SafeArea(
           top: false,
-          child: Padding(
+          child: SingleChildScrollView(
             padding: EdgeInsetsDirectional.fromSTEB(
               16,
-              16,
+              12,
               16,
               16 + MediaQuery.of(ctx).viewInsets.bottom,
             ),
@@ -67,18 +68,62 @@ class _MobileMenuTabState extends ConsumerState<MobileMenuTab> {
                   controller: priceCtrl,
                   textDirection: TextDirection.ltr,
                   keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                  inputFormatters: const <MoneyTextInputFormatter>[
+                    MoneyTextInputFormatter(),
+                  ],
                   decoration: const InputDecoration(labelText: 'سعر البيع (ج)'),
                 ),
-                const SizedBox(height: 10),
+                const SizedBox(height: 12),
+                Text(
+                  'التصنيف الذكي',
+                  style: Theme.of(ctx).textTheme.labelMedium?.copyWith(
+                    color: AppTokens.of(ctx).textSecondary,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+                const SizedBox(height: 6),
                 DropdownButtonFormField<String>(
+                  isExpanded: true,
                   initialValue: catKey,
-                  decoration: const InputDecoration(labelText: 'الفئة'),
-                  items: <DropdownMenuItem<String>>[
-                    const DropdownMenuItem<String>(value: 'auto', child: Text('تلقائي')),
-                    ...MenuCategoryCatalog.categories.map(
-                      (c) => DropdownMenuItem<String>(value: c.key, child: Text(c.label)),
+                  menuMaxHeight: 340,
+                  decoration: const InputDecoration(
+                    contentPadding: EdgeInsetsDirectional.symmetric(
+                      horizontal: 12,
+                      vertical: 8,
                     ),
-                    const DropdownMenuItem<String>(value: 'other', child: Text('أخرى')),
+                  ),
+                  items: <DropdownMenuItem<String>>[
+                    DropdownMenuItem<String>(
+                      value: 'auto',
+                      child: _MobileCategoryOptionRow(
+                        icon: AppIcons.palette,
+                        label: 'تلقائي حسب الاسم',
+                        color: AppTokens.of(ctx).isDark
+                            ? AppTokens.of(ctx).accent
+                            : AppTokens.of(ctx).accentStrong,
+                      ),
+                    ),
+                    ...MenuCategoryCatalog.categories.map(
+                      (c) => DropdownMenuItem<String>(
+                        value: c.key,
+                        child: _MobileCategoryOptionRow(
+                          icon: c.icon,
+                          label: c.label,
+                          color: MenuCategoryCatalog.accentColor(
+                            AppTokens.of(ctx),
+                            c.key,
+                          ),
+                        ),
+                      ),
+                    ),
+                    DropdownMenuItem<String>(
+                      value: 'other',
+                      child: _MobileCategoryOptionRow(
+                        icon: AppIcons.tag,
+                        label: 'أخرى',
+                        color: AppTokens.of(ctx).textSecondary,
+                      ),
+                    ),
                   ],
                   onChanged: (String? v) {
                     if (v != null) setLocal(() => catKey = v);
@@ -129,7 +174,7 @@ class _MobileMenuTabState extends ConsumerState<MobileMenuTab> {
                 decoration: const InputDecoration(
                   hintText: 'بحث عن صنف...',
                   isDense: true,
-                  prefixIcon: Icon(Icons.search, size: 18),
+                  prefixIcon: Icon(AppIcons.search, size: 18),
                 ),
               ),
             ),
@@ -236,4 +281,24 @@ class _MobileMenuTabState extends ConsumerState<MobileMenuTab> {
       ],
     );
   }
+}
+
+class _MobileCategoryOptionRow extends StatelessWidget {
+  const _MobileCategoryOptionRow({required this.icon, required this.label, required this.color});
+  final AppIcon icon;
+  final String label;
+  final Color color;
+  @override
+  Widget build(BuildContext context) => Row(
+    children: <Widget>[
+      Container(
+        width: 30,
+        height: 30,
+        decoration: BoxDecoration(color: color.withValues(alpha: 0.16), borderRadius: BorderRadius.circular(9)),
+        child: Center(child: AppIcons.build(icon, size: 17, color: color)),
+      ),
+      const SizedBox(width: 10),
+      Expanded(child: Text(label, maxLines: 1, overflow: TextOverflow.ellipsis)),
+    ],
+  );
 }

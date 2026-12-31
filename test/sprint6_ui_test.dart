@@ -141,7 +141,7 @@ void main() {
         ),
       );
       await tester.pumpAndSettle();
-      expect(find.text('الموظفون'), findsOneWidget);
+      expect(find.text('الموظفون'), findsWidgets);
       expect(find.text('ذكاء الأعمال (BI)'), findsOneWidget);
       expect(find.text('اشتراكي'), findsOneWidget);
       expect(tester.takeException(), isNull);

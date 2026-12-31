@@ -105,8 +105,20 @@ final class Money implements Comparable<Money> {
     final int absVal = piasters.abs();
     final int pounds = absVal ~/ 100;
     final int cents = absVal % 100;
-    final String core = '${neg ? '-' : ''}$pounds.${cents.toString().padLeft(2, '0')}';
+    final String groupedPounds = _groupThousands(pounds.toString());
+    final String core =
+        '${neg ? '-' : ''}$groupedPounds.${cents.toString().padLeft(2, '0')}';
     return withCurrency ? '$core ج' : core;
+  }
+
+  static String _groupThousands(String digits) {
+    final StringBuffer out = StringBuffer();
+    for (int i = 0; i < digits.length; i++) {
+      final int remaining = digits.length - i;
+      if (i > 0 && remaining % 3 == 0) out.write(',');
+      out.write(digits[i]);
+    }
+    return out.toString();
   }
 
   /// Exact half-up integer division (away from zero on exact ties).

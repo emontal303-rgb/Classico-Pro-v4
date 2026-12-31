@@ -26,6 +26,13 @@ class _MobileStaffTabState extends ConsumerState<MobileStaffTab> {
     );
   }
 
+  String _roleAr(String role) => switch (role.toLowerCase()) {
+    'admin' || 'manager' => 'مدير',
+    'supervisor' => 'مشرف',
+    'waiter' => 'ويتر',
+    _ => 'كاشير',
+  };
+
   @override
   Widget build(BuildContext context) {
     final AppTokens tokens = AppTokens.of(context);
@@ -50,7 +57,15 @@ class _MobileStaffTabState extends ConsumerState<MobileStaffTab> {
             margin: const EdgeInsetsDirectional.only(bottom: 8),
             child: ListTile(
               title: Text(emp.label, style: const TextStyle(fontWeight: FontWeight.w700)),
-              subtitle: Text('@${emp.username} · ${emp.role}'),
+              subtitle: Row(
+                children: <Widget>[
+                  Directionality(
+                    textDirection: TextDirection.ltr,
+                    child: Text('@${emp.username}'),
+                  ),
+                  Text(' · ${_roleAr(emp.role)}'),
+                ],
+              ),
               trailing: emp.isProtectedAdmin || readOnly
                   ? null
                   : IconButton(
@@ -68,6 +83,7 @@ class _MobileStaffTabState extends ConsumerState<MobileStaffTab> {
     Map<String, AccessLevel> working = Map<String, AccessLevel>.from(emp.permissions);
     final bool? saved = await showModalBottomSheet<bool>(
       context: context,
+      showDragHandle: true,
       isScrollControlled: true,
       builder: (BuildContext ctx) => StatefulBuilder(
         builder: (BuildContext ctx, StateSetter setLocal) => SafeArea(
@@ -86,6 +102,9 @@ class _MobileStaffTabState extends ConsumerState<MobileStaffTab> {
                         ),
                       ),
                       FilledButton(
+                        style: FilledButton.styleFrom(
+                          minimumSize: const Size(84, 48),
+                        ),
                         onPressed: () => Navigator.of(ctx).pop(true),
                         child: const Text('حفظ'),
                       ),
@@ -198,7 +217,12 @@ class _MobileSalariesTabState extends ConsumerState<MobileSalariesTab> {
                 child: Text(
                   Money.fromPiasters(e.remainingPiasters).formatEgp(),
                   style: AppTypography.tabular(
-                    TextStyle(fontWeight: FontWeight.w800, color: tokens.success),
+                    TextStyle(
+                      fontWeight: FontWeight.w800,
+                      color: e.remainingPiasters < 0
+                          ? tokens.danger
+                          : tokens.success,
+                    ),
                   ),
                 ),
               ),
@@ -224,7 +248,15 @@ class _MobKpi extends StatelessWidget {
     child: Row(
       mainAxisAlignment: MainAxisAlignment.spaceBetween,
       children: <Widget>[
-        Text(label, style: TextStyle(color: color, fontWeight: FontWeight.w700)),
+        Expanded(
+          child: Text(
+            label,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: TextStyle(color: color, fontWeight: FontWeight.w700),
+          ),
+        ),
+        const SizedBox(width: 8),
         Directionality(
           textDirection: TextDirection.ltr,
           child: Text(

@@ -198,4 +198,92 @@ void main() {
     expect(File(p.join(tmp.path, 'bad.exe')).existsSync(), isFalse);
     expect(File(p.join(tmp.path, 'bad.exe.part')).existsSync(), isFalse);
   });
+
+  test('UpdateDownloader blocks private/internal SSRF hosts and redirect downgrades', () async {
+    for (final String badUrl in <String>[
+      'https://127.0.0.1/app.exe',
+      'https://10.0.0.5/app.exe',
+      'https://172.16.1.1/app.exe',
+      'https://192.168.1.10/app.exe',
+      'https://169.254.169.254/latest/meta-data',
+      'https://localhost/app.exe',
+    ]) {
+      expect(
+        () => UpdateDownloader.validateUpdateUri(badUrl),
+        throwsA(isA<UpdateException>().having((UpdateException e) => e.code, 'code', 'BLOCKED_HOST')),
+        reason: 'Expected $badUrl to be blocked',
+      );
+    }
+    expect(
+      UpdateDownloader.validateUpdateUri('https://github.com/org/repo/releases/download/v1.0.0/setup.exe').host,
+      'github.com',
+    );
+  });
+
+  test('UpdateDownloader sanitizes path traversal filenames and handles 416 completed .part', () async {
+    final Directory tmp = await Directory.systemTemp.createTemp('cp_upd_416_');
+    addTearDown(() async {
+      if (tmp.existsSync()) await tmp.delete(recursive: true);
+    });
+    final List<int> payload = utf8.encode('complete-installer-bytes');
+    final String expectedHash = sha256.convert(payload).toString();
+    final File part = File(p.join(tmp.path, 'evil.exe.part'));
+    await part.writeAsBytes(payload);
+
+    final HttpServer server = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
+    addTearDown(() => server.close(force: true));
+    server.listen((HttpRequest req) async {
+      req.response.statusCode = 416;
+      await req.response.close();
+    });
+
+    final UpdateDownloader dl = UpdateDownloader();
+    addTearDown(dl.dispose);
+    final File saved = await dl.downloadWithResume(
+      asset: UpdateAsset(
+        url: 'http://127.0.0.1:${server.port}/installer.exe',
+        sha256: expectedHash,
+        fileName: '../../evil.exe',
+      ),
+      targetDir: tmp,
+      fallbackFileName: 'fallback.exe',
+      allowInsecureLocalhost: true,
+    );
+    expect(p.basename(saved.path), 'evil.exe');
+    expect(p.dirname(saved.path), tmp.path);
+    expect(saved.existsSync(), isTrue);
+  });
+
+  test('UpdateService strips UTF-8 BOM from latest.json manifest', () async {
+    final HttpServer server = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
+    addTearDown(() => server.close(force: true));
+    server.listen((HttpRequest req) async {
+      req.response.headers.contentType = ContentType.json;
+      req.response.add(
+        utf8.encode(
+          '\uFEFF{"version":"2.0.0","windows":{"file_name":"setup.exe","url":"https://github.com/a/b/releases/download/v2.0.0/setup.exe","sha256":"${'a' * 64}","size_bytes":1024}}',
+        ),
+      );
+      await req.response.close();
+    });
+    final Directory tmp = await Directory.systemTemp.createTemp('cp_upd_bom_');
+    addTearDown(() async {
+      if (tmp.existsSync()) await tmp.delete(recursive: true);
+    });
+    final UpdateService svc = UpdateService(
+      manifestUrl: 'http://127.0.0.1:${server.port}/latest.json',
+      currentVersionProvider: () async => '1.0.0',
+      targetDirProvider: () async => tmp,
+      activeSessionsCounter: () async => 0,
+      preUpdateSnapshot: (String _) async {},
+      platformOverride: UpdatePlatformKind.windows,
+      allowInsecureLocalhost: true,
+    );
+    addTearDown(svc.dispose);
+    final UpdateState st = await svc.checkForUpdate(
+      previous: const UpdateState(currentVersion: '1.0.0'),
+    );
+    expect(st.phase, UpdatePhase.available);
+    expect(st.manifest?.version.toString(), '2.0.0');
+  });
 }

@@ -1,8 +1,47 @@
 #include "flutter_window.h"
 
+#include <dwmapi.h>
+#include <flutter/method_channel.h>
+#include <flutter/standard_method_codec.h>
+
 #include <optional>
+#include <variant>
 
 #include "flutter/generated_plugin_registrant.h"
+
+namespace {
+
+#ifndef DWMWA_USE_IMMERSIVE_DARK_MODE
+#define DWMWA_USE_IMMERSIVE_DARK_MODE 20
+#endif
+#ifndef DWMWA_CAPTION_COLOR
+#define DWMWA_CAPTION_COLOR 35
+#endif
+#ifndef DWMWA_TEXT_COLOR
+#define DWMWA_TEXT_COLOR 36
+#endif
+
+// Matches AppTokens.dark / AppTokens.light surfaceHeader & textPrimary.
+void ApplyTitleBarTheme(HWND hwnd, bool is_dark) {
+  if (!hwnd) {
+    return;
+  }
+  BOOL dark_flag = is_dark ? TRUE : FALSE;
+  ::DwmSetWindowAttribute(hwnd, DWMWA_USE_IMMERSIVE_DARK_MODE, &dark_flag,
+                          sizeof(dark_flag));
+
+  // Windows 11+: exact caption & button/title contrast colors (ignored on W10).
+  COLORREF caption_color =
+      is_dark ? RGB(0x15, 0x1E, 0x2E) : RGB(0xE2, 0xE8, 0xF0);
+  COLORREF text_color =
+      is_dark ? RGB(0xF8, 0xFA, 0xFC) : RGB(0x0F, 0x17, 0x2A);
+  ::DwmSetWindowAttribute(hwnd, DWMWA_CAPTION_COLOR, &caption_color,
+                          sizeof(caption_color));
+  ::DwmSetWindowAttribute(hwnd, DWMWA_TEXT_COLOR, &text_color,
+                          sizeof(text_color));
+}
+
+}  // namespace
 
 FlutterWindow::FlutterWindow(const flutter::DartProject& project)
     : project_(project) {}
@@ -27,6 +66,32 @@ bool FlutterWindow::OnCreate() {
   RegisterPlugins(flutter_controller_->engine());
   SetChildContent(flutter_controller_->view()->GetNativeWindow());
 
+  // Default to Dark title bar immediately so there is zero white flash on boot.
+  ApplyTitleBarTheme(GetHandle(), true);
+
+  theme_channel_ =
+      std::make_unique<flutter::MethodChannel<flutter::EncodableValue>>(
+          flutter_controller_->engine()->messenger(),
+          "classico_pro/window_theme",
+          &flutter::StandardMethodCodec::GetInstance());
+  HWND top_hwnd = GetHandle();
+  theme_channel_->SetMethodCallHandler(
+      [top_hwnd](const flutter::MethodCall<flutter::EncodableValue>& call,
+                 std::unique_ptr<flutter::MethodResult<flutter::EncodableValue>>
+                     result) {
+        if (call.method_name() == "setDarkMode") {
+          const auto* is_dark = std::get_if<bool>(call.arguments());
+          if (is_dark != nullptr) {
+            ApplyTitleBarTheme(top_hwnd, *is_dark);
+            result->Success(flutter::EncodableValue(true));
+            return;
+          }
+          result->Error("INVALID_ARGS", "Expected boolean argument.");
+          return;
+        }
+        result->NotImplemented();
+      });
+
   flutter_controller_->engine()->SetNextFrameCallback([&]() {
     this->Show();
   });
@@ -40,6 +105,10 @@ bool FlutterWindow::OnCreate() {
 }
 
 void FlutterWindow::OnDestroy() {
+  if (theme_channel_) {
+    theme_channel_->SetMethodCallHandler(nullptr);
+    theme_channel_ = nullptr;
+  }
   if (flutter_controller_) {
     flutter_controller_ = nullptr;
   }

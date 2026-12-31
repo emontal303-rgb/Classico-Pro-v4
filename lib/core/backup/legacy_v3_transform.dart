@@ -325,7 +325,9 @@ abstract final class LegacyV3Transform {
         'base_salary_piasters': sal < 0 ? 0 : sal, 'salary_cycle': cycle,
         'permissions_json': jsonEncode(
           RbacCatalog.toPermissionsPayload(
-            isAdmin ? RbacCatalog.allFull() : RbacCatalog.cashierPreset(),
+            isAdmin
+                ? RbacCatalog.allFull()
+                : LegacyV3MoneyUtils.convertLegacyPermissions(u['permissions']),
           ),
         ),
         'is_active': 1,

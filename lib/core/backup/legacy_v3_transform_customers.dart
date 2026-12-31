@@ -22,6 +22,8 @@ abstract final class LegacyV3CustomersTransform {
 
     final Map<String, Map<String, Object?>> byLeg =
         <String, Map<String, Object?>>{};
+    final Map<String, Map<String, Object?>> byName =
+        <String, Map<String, Object?>>{};
     final List<Map<String, Object?>> customers = <Map<String, Object?>>[];
     final Set<String> seenLedger = <String>{};
     final Map<String, int> runningBal = <String, int>{};
@@ -29,13 +31,26 @@ abstract final class LegacyV3CustomersTransform {
     int dupPayments = 0;
     int dupDebts = 0;
 
-    Map<String, Object?>? ensureCust(Map<String, Object?> raw, bool archived) {
+    String normName(Object? s) =>
+        (s ?? '').toString().trim().replaceAll(RegExp(r'\s+'), ' ').toLowerCase();
+
+    Map<String, Object?>? ensureCust(
+      Map<String, Object?> raw,
+      bool archived, {
+      bool matchByName = false,
+    }) {
       final String legId =
           (raw['originalCustomerId'] ?? raw['id'] ?? raw['name'] ?? '')
               .toString()
               .trim();
       if (legId.isEmpty) return null;
       if (byLeg.containsKey(legId)) return byLeg[legId];
+      final String nameKey = normName(raw['name']);
+      if (matchByName && nameKey.isNotEmpty && byName.containsKey(nameKey)) {
+        final Map<String, Object?> existing = byName[nameKey]!;
+        byLeg[legId] = existing;
+        return existing;
+      }
       final String id = LegacyV3MoneyUtils.detUuid(tenantId, 'customer:$legId');
       final String ts = LegacyV3MoneyUtils.normalizeIsoUtc(
         raw['createdAt'] ?? raw['archivedAt'],
@@ -50,18 +65,21 @@ abstract final class LegacyV3CustomersTransform {
         'created_at': ts, 'updated_at': nowIso, 'deleted_at': null,
       };
       byLeg[legId] = row;
+      if (nameKey.isNotEmpty && !byName.containsKey(nameKey)) {
+        byName[nameKey] = row;
+      }
       customers.add(row);
       return row;
     }
 
     for (final Map<String, Object?> m
-        in clientsDir.whereType<Map<String, Object?>>()) {
-      ensureCust(m, false);
-    }
-    for (final Map<String, Object?> m
         in activeCust.whereType<Map<String, Object?>>()) {
       final Map<String, Object?>? r = ensureCust(m, false);
       if (r != null) r['is_archived'] = 0;
+    }
+    for (final Map<String, Object?> m
+        in clientsDir.whereType<Map<String, Object?>>()) {
+      ensureCust(m, false, matchByName: true);
     }
     for (final Map<String, Object?> m
         in archCust.whereType<Map<String, Object?>>()) {

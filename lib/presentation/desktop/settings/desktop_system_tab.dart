@@ -7,6 +7,7 @@ import 'package:classico_pro/core/theme/app_tokens.dart';
 import 'package:classico_pro/core/theme/app_typography.dart';
 import 'package:classico_pro/core/ui_services/toast_service.dart';
 import 'package:classico_pro/presentation/desktop/settings/desktop_import_backup_button.dart';
+import 'package:classico_pro/presentation/desktop/settings/desktop_page_visibility_card.dart';
 import 'package:classico_pro/presentation/desktop/updates/desktop_update_banner.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -19,17 +20,6 @@ class DesktopSystemTab extends ConsumerStatefulWidget {
 }
 
 class _DesktopSystemTabState extends ConsumerState<DesktopSystemTab> {
-  static const List<({String key, String label})> _visibilityItems =
-      <({String key, String label})>[
-        (key: 'monitoring', label: 'الأجهزة والغرف'),
-        (key: 'lounge', label: 'الصالة والكاشير'),
-        (key: 'customers', label: 'حسابات العملاء'),
-        (key: 'expenses', label: 'المصروفات'),
-        (key: 'archive', label: 'الأرشيف'),
-        (key: 'menu', label: 'قائمة الأسعار'),
-        (key: 'gamepad', label: 'فحص الأذرع'),
-      ];
-
   @override
   void initState() {
     super.initState();
@@ -53,39 +43,10 @@ class _DesktopSystemTabState extends ConsumerState<DesktopSystemTab> {
           _Banner(state.statusMessage!, tokens.success, tokens.successSoft),
         if (state.errorMessage != null)
           _Banner(state.errorMessage!, tokens.danger, tokens.dangerSoft),
-        // 1. Page Visibility Center (7 toggles)
-        _SectionCard(
-          title: 'مركز التحكم في ظهور الصفحات (للمدير فقط)',
-          icon: AppIcons.eye,
-          child: Wrap(
-            spacing: 10,
-            runSpacing: 8,
-            children: _visibilityItems.map((item) {
-              final bool visible = !state.hiddenPages.contains(item.key);
-              return Container(
-                width: 210,
-                padding: const EdgeInsetsDirectional.symmetric(horizontal: 10, vertical: 4),
-                decoration: BoxDecoration(
-                  color: tokens.surfaceElevated,
-                  borderRadius: BorderRadius.circular(8),
-                  border: Border.all(color: tokens.borderSubtle),
-                ),
-                child: Row(
-                  children: <Widget>[
-                    Expanded(child: Text(item.label, style: const TextStyle(fontSize: 12))),
-                    Switch(
-                      value: visible,
-                      onChanged: canWrite
-                          ? (bool v) => ref
-                                .read(systemAdminProvider.notifier)
-                                .togglePageVisibility(item.key, v)
-                          : null,
-                    ),
-                  ],
-                ),
-              );
-            }).toList(growable: false),
-          ),
+        // 1. Page Visibility Center (7 live-synced toggles with icons)
+        DesktopPageVisibilityCard(
+          hiddenPages: state.hiddenPages,
+          canWrite: canWrite,
         ),
         const SizedBox(height: 12),
         // 2. Smart Cache Cleaner
@@ -359,7 +320,14 @@ class _SectionCard extends StatelessWidget {
             children: <Widget>[
               AppIcons.build(icon, size: 18, color: tokens.accent),
               const SizedBox(width: 8),
-              Text(title, style: Theme.of(context).textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w800)),
+              Expanded(
+                child: Text(
+                  title,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: Theme.of(context).textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w800),
+                ),
+              ),
             ],
           ),
           const SizedBox(height: 10),

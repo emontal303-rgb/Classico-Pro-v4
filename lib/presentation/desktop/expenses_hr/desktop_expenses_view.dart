@@ -96,7 +96,7 @@ class _DesktopExpensesViewState extends ConsumerState<DesktopExpensesView> {
                   decoration: const InputDecoration(
                     hintText: 'بحث بالفئة أو البيان أو الموظف...',
                     isDense: true,
-                    prefixIcon: Icon(Icons.search, size: 18),
+                    prefixIcon: Icon(AppIcons.search, size: 18),
                   ),
                 ),
               ),

@@ -65,7 +65,7 @@ class DesktopIngredientsTab extends ConsumerWidget {
                   DesktopGridColumn(label: 'الرصيد الحالي', flex: 2),
                   DesktopGridColumn(label: 'حد التنبيه', flex: 1),
                   DesktopGridColumn(label: 'متوسط التكلفة (WAC)', flex: 2),
-                  DesktopGridColumn(label: 'إجراءات', fixedWidth: 210),
+                  DesktopGridColumn(label: 'إجراءات', fixedWidth: 230),
                 ],
                 rows: state.ingredients
                     .map((RawIngredientRow ing) {

@@ -103,6 +103,7 @@ class _MobileJournalTabState extends ConsumerState<MobileJournalTab> {
     );
     final bool? ok = await showModalBottomSheet<bool>(
       context: context,
+      showDragHandle: true,
       isScrollControlled: true,
       builder: (BuildContext ctx) => SafeArea(
         child: Padding(
@@ -116,7 +117,9 @@ class _MobileJournalTabState extends ConsumerState<MobileJournalTab> {
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: <Widget>[
-              Text('تقفيل الوردية', style: Theme.of(ctx).textTheme.titleLarge),
+              Text('تقفيل الوردية (Z-Report)', style: Theme.of(ctx).textTheme.titleLarge),
+              const SizedBox(height: 8),
+              _RowKpi('المتوقع بالدرج', state.expectedCashPiasters, AppTokens.of(ctx).info, AppTokens.of(ctx).infoSoft),
               const SizedBox(height: 10),
               TextField(
                 controller: ctrl,
@@ -229,6 +232,7 @@ class _MobileReportsTabState extends ConsumerState<MobileReportsTab> {
                 title: Text(r.sectionLabel, style: const TextStyle(fontWeight: FontWeight.w700)),
                 subtitle: Text('${r.description} · ${r.actorName}', maxLines: 1, overflow: TextOverflow.ellipsis),
                 trailing: Column(
+                  mainAxisSize: MainAxisSize.min,
                   mainAxisAlignment: MainAxisAlignment.center,
                   crossAxisAlignment: CrossAxisAlignment.end,
                   children: <Widget>[
@@ -250,7 +254,7 @@ class _MobileReportsTabState extends ConsumerState<MobileReportsTab> {
                       textDirection: TextDirection.ltr,
                       child: Text(
                         Money.fromPiasters(r.runningBalancePiasters).formatEgp(),
-                        style: TextStyle(fontSize: 10.5, color: tokens.textMuted),
+                        style: TextStyle(fontSize: 12, color: tokens.textMuted),
                       ),
                     ),
                   ],
@@ -278,7 +282,15 @@ class _RowKpi extends StatelessWidget {
     child: Row(
       mainAxisAlignment: MainAxisAlignment.spaceBetween,
       children: <Widget>[
-        Text(label, style: TextStyle(color: color, fontWeight: FontWeight.w700)),
+        Expanded(
+          child: Text(
+            label,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: TextStyle(color: color, fontWeight: FontWeight.w700),
+          ),
+        ),
+        const SizedBox(width: 8),
         Directionality(
           textDirection: TextDirection.ltr,
           child: Text(

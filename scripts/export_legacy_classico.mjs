@@ -16,7 +16,11 @@
 import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
-import { readJsonStripBom, writeJsonNoBom } from './lib/migration_utils.mjs';
+import {
+  buildSupabaseHeaders,
+  readJsonStripBom,
+  writeJsonNoBom,
+} from './lib/migration_utils.mjs';
 
 const COUNTMARBLE_REF = 'tzhxoutkaaeluewrazri';
 const LEGACY_TABLES = [
@@ -45,13 +49,8 @@ async function fetchAllRows(baseUrl, serviceKey, table) {
   let offset = 0;
   while (true) {
     const url = `${baseUrl.replace(/\/$/, '')}/rest/v1/${table}?select=*&limit=${pageSize}&offset=${offset}`;
-    const res = await fetch(url, {
-      headers: {
-        apikey: serviceKey,
-        Authorization: `Bearer ${serviceKey}`,
-        Accept: 'application/json',
-      },
-    });
+    const headers = buildSupabaseHeaders(serviceKey, { Accept: 'application/json' });
+    const res = await fetch(url, { headers });
     if (!res.ok) {
       const txt = await res.text();
       throw new Error(`EXPORT_FAILED table=${table} status=${res.status} body=${txt.slice(0, 200)}`);

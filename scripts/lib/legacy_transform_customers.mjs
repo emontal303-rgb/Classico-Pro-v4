@@ -24,16 +24,24 @@ export function buildCustomerAndLedgerRows({
     : [];
 
   const customerByLegacyId = new Map();
+  const customerByNameKey = new Map();
   const customers = [];
   const seenLedgerKeys = new Set();
   const customerLedger = [];
   const journalEntries = [];
   const journalLines = [];
+  const normNameKey = (s) => String(s || '').trim().replace(/\s+/g, ' ').toLowerCase();
 
-  const ensureCustomer = (raw, { isArchived }) => {
+  const ensureCustomer = (raw, { isArchived, matchByName = false }) => {
     const legId = String(raw.originalCustomerId || raw.id || raw.name || '').trim();
     if (!legId) return null;
     if (customerByLegacyId.has(legId)) return customerByLegacyId.get(legId);
+    const nameKey = normNameKey(raw.name);
+    if (matchByName && nameKey && customerByNameKey.has(nameKey)) {
+      const existing = customerByNameKey.get(nameKey);
+      customerByLegacyId.set(legId, existing);
+      return existing;
+    }
     const id = detUuid(tenantId, `customer:${legId}`);
     const row = {
       id,
@@ -50,15 +58,17 @@ export function buildCustomerAndLedgerRows({
       deleted_at: null,
     };
     customerByLegacyId.set(legId, row);
+    if (nameKey && !customerByNameKey.has(nameKey)) customerByNameKey.set(nameKey, row);
     customers.push(row);
     return row;
   };
 
-  for (const dir of clientsDir) ensureCustomer(dir, { isArchived: false });
   for (const c of activeList) {
     const row = ensureCustomer(c, { isArchived: false });
     if (row) row.is_archived = false;
   }
+  // Merge clientsDir into existing unified customers by ID or normalized name (fixes duplicate row).
+  for (const dir of clientsDir) ensureCustomer(dir, { isArchived: false, matchByName: true });
   for (const a of archivedList) ensureCustomer(a, { isArchived: true });
 
   const runningByCust = new Map();

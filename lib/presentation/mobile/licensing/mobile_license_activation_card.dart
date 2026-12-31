@@ -5,6 +5,7 @@ import 'package:classico_pro/core/theme/app_tokens.dart';
 import 'package:classico_pro/core/theme/app_typography.dart';
 import 'package:classico_pro/core/ui_services/queued_dialog_service.dart';
 import 'package:classico_pro/core/ui_services/toast_service.dart';
+import 'package:classico_pro/presentation/mobile/licensing/mobile_activation_celebration.dart';
 import 'package:classico_pro/presentation/mobile/theme/mobile_tokens.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -59,7 +60,18 @@ class _MobileLicenseActivationCardState
       if (!mounted) return;
       if (result.isAllowed) {
         _keyController.clear();
-        ref.read(toastProvider.notifier).success('تم تفعيل الترخيص بنجاح.');
+        ref.read(toastProvider.notifier).success(
+          'تم تفعيل الترخيص بنجاح!',
+          title: 'تفعيل الاشتراك',
+        );
+        final String? exp = result.expiresAtUtc?.toIso8601String().split('T').first;
+        await MobileActivationCelebration.show(
+          context,
+          planLabel: result.plan,
+          businessName: result.businessName,
+          expiresLabel: exp,
+          maxDevices: result.maxDevices,
+        );
       } else {
         ref.read(toastProvider.notifier).error(result.message);
       }
@@ -166,7 +178,7 @@ class _MobileLicenseActivationCardState
                   badgeLabel,
                   style: AppTypography.tabular(
                     Theme.of(context).textTheme.labelSmall ??
-                        const TextStyle(fontSize: 11),
+                        const TextStyle(fontSize: 12),
                   ).copyWith(color: badgeColor, fontWeight: FontWeight.w700),
                 ),
               ),
@@ -201,7 +213,11 @@ class _MobileLicenseActivationCardState
                           style: AppTypography.tabular(
                             Theme.of(context).textTheme.labelLarge ??
                                 const TextStyle(fontSize: 13),
-                          ).copyWith(color: tokens.accent),
+                          ).copyWith(
+                            color: tokens.isDark
+                                ? tokens.accent
+                                : tokens.accentStrong,
+                          ),
                         ),
                       ),
                     ),

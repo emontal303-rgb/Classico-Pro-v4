@@ -6,6 +6,7 @@ import 'package:classico_pro/app/app_shell_router.dart';
 import 'package:classico_pro/core/icons/app_icons.dart';
 import 'package:classico_pro/core/icons/brand_assets.dart';
 import 'package:classico_pro/core/operations/auth_controller.dart';
+import 'package:classico_pro/core/security/access_control_service.dart';
 import 'package:classico_pro/core/security/staff_session.dart';
 import 'package:classico_pro/core/theme/app_tokens.dart';
 import 'package:classico_pro/core/ui_services/toast_service.dart';
@@ -106,6 +107,7 @@ class _DesktopTopBarState extends ConsumerState<DesktopTopBar>
     final double textScale = ref.watch(textScaleProvider);
     final ThemeMode themeMode = ref.watch(themeModeProvider);
     final bool isDark = themeMode == ThemeMode.dark;
+    final Set<String> hiddenPages = ref.watch(hiddenSystemPagesProvider);
 
     return Container(
       height: ds.topBarHeight,
@@ -122,22 +124,19 @@ class _DesktopTopBarState extends ConsumerState<DesktopTopBar>
             child: SingleChildScrollView(
               scrollDirection: Axis.horizontal,
               child: Row(
-                children: List<Widget>.generate(
-                  AppRoutes.destinations.length,
-                  (int index) {
-                    final AppDestination destination =
-                        AppRoutes.destinations[index];
-                    final bool isActive = index == widget.currentIndex;
-                    return Padding(
-                      padding: const EdgeInsetsDirectional.only(end: 4),
-                      child: _DesktopNavTab(
-                        destination: destination,
-                        isActive: isActive,
-                        onTap: () => widget.onSelectIndex(index),
+                children: <Widget>[
+                  for (int index = 0; index < AppRoutes.destinations.length; index++)
+                    if (AppRoutes.destinations[index].section == AppSection.settings ||
+                        !hiddenPages.contains(AppRoutes.destinations[index].section.name))
+                      Padding(
+                        padding: const EdgeInsetsDirectional.only(end: 4),
+                        child: _DesktopNavTab(
+                          destination: AppRoutes.destinations[index],
+                          isActive: index == widget.currentIndex,
+                          onTap: () => widget.onSelectIndex(index),
+                        ),
                       ),
-                    );
-                  },
-                ),
+                ],
               ),
             ),
           ),

@@ -35,14 +35,16 @@ class BiChartCard extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: <Widget>[
-          Row(
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            alignment: WrapAlignment.spaceBetween,
+            crossAxisAlignment: WrapCrossAlignment.center,
             children: <Widget>[
-              Expanded(
-                child: Text(
-                  title,
-                  style: Theme.of(context).textTheme.titleSmall?.copyWith(
-                    fontWeight: FontWeight.w800,
-                  ),
+              Text(
+                title,
+                style: Theme.of(context).textTheme.titleSmall?.copyWith(
+                  fontWeight: FontWeight.w800,
                 ),
               ),
               ?trailing,
@@ -101,7 +103,7 @@ class BiBarChart extends StatelessWidget {
                 child: Text(
                   (v / 100).toStringAsFixed(0),
                   style: AppTypography.tabular(
-                    TextStyle(fontSize: 10, color: tokens.textMuted),
+                    TextStyle(fontSize: 11.5, color: tokens.textMuted),
                   ),
                 ),
               ),
@@ -120,7 +122,7 @@ class BiBarChart extends StatelessWidget {
                     items[i].label,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: TextStyle(fontSize: 10, color: tokens.textSecondary),
+                    style: TextStyle(fontSize: 11.5, color: tokens.textSecondary),
                   ),
                 );
               },
@@ -198,7 +200,7 @@ class BiAreaChart extends StatelessWidget {
                 child: Text(
                   (v / 100).toStringAsFixed(0),
                   style: AppTypography.tabular(
-                    TextStyle(fontSize: 10, color: tokens.textMuted),
+                    TextStyle(fontSize: 11.5, color: tokens.textMuted),
                   ),
                 ),
               ),
@@ -216,7 +218,7 @@ class BiAreaChart extends StatelessWidget {
                   meta: meta,
                   child: Text(
                     items[i].label,
-                    style: TextStyle(fontSize: 9.5, color: tokens.textMuted),
+                    style: TextStyle(fontSize: 11.5, color: tokens.textMuted),
                   ),
                 );
               },
@@ -304,7 +306,7 @@ class BiDonutChart extends StatelessWidget {
                   radius: 44,
                   title: '${pct.toStringAsFixed(0)}%',
                   titleStyle: TextStyle(
-                    fontSize: 10,
+                    fontSize: 11.5,
                     fontWeight: FontWeight.w800,
                     color: tokens.onAccent,
                   ),
@@ -315,46 +317,49 @@ class BiDonutChart extends StatelessWidget {
         ),
         const SizedBox(width: 12),
         SizedBox(
-          width: 145,
-          child: Column(
-            mainAxisAlignment: MainAxisAlignment.center,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: List<Widget>.generate(items.length, (int i) {
-              final BiLabeledValue e = items[i];
-              return Padding(
-                padding: const EdgeInsetsDirectional.symmetric(vertical: 2),
-                child: Row(
-                  children: <Widget>[
-                    Container(
-                      width: 10,
-                      height: 10,
-                      decoration: BoxDecoration(
-                        color: palette[i % palette.length],
-                        shape: BoxShape.circle,
-                      ),
-                    ),
-                    const SizedBox(width: 6),
-                    Expanded(
-                      child: Text(
-                        e.label,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(fontSize: 11),
-                      ),
-                    ),
-                    Directionality(
-                      textDirection: TextDirection.ltr,
-                      child: Text(
-                        Money.fromPiasters(e.primaryPiasters).formatEgp(),
-                        style: AppTypography.tabular(
-                          const TextStyle(fontSize: 10, fontWeight: FontWeight.w700),
+          width: 176,
+          child: SingleChildScrollView(
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: List<Widget>.generate(items.length, (int i) {
+                final BiLabeledValue e = items[i];
+                return Padding(
+                  padding: const EdgeInsetsDirectional.symmetric(vertical: 3),
+                  child: Row(
+                    children: <Widget>[
+                      Container(
+                        width: 10,
+                        height: 10,
+                        decoration: BoxDecoration(
+                          color: palette[i % palette.length],
+                          shape: BoxShape.circle,
                         ),
                       ),
-                    ),
-                  ],
-                ),
-              );
-            }),
+                      const SizedBox(width: 6),
+                      Expanded(
+                        child: Text(
+                          e.label,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(fontSize: 12),
+                        ),
+                      ),
+                      const SizedBox(width: 4),
+                      Directionality(
+                        textDirection: TextDirection.ltr,
+                        child: Text(
+                          Money.fromPiasters(e.primaryPiasters).formatEgp(),
+                          style: AppTypography.tabular(
+                            const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700),
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                );
+              }),
+            ),
           ),
         ),
       ],

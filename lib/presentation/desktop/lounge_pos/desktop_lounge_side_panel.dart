@@ -40,7 +40,6 @@ class _DesktopLoungeSidePanelState
     final LoungeInvoiceVm? selected = widget.selected;
 
     return Container(
-      width: 320,
       padding: EdgeInsetsDirectional.all(ds.panelPadding),
       decoration: BoxDecoration(
         color: tokens.surface,
@@ -128,7 +127,7 @@ class _DesktopLoungeSidePanelState
                     decoration: const InputDecoration(
                       hintText: 'بحث عن صنف...',
                       isDense: true,
-                      prefixIcon: Icon(Icons.search, size: 18),
+                      prefixIcon: Icon(AppIcons.search, size: 18),
                     ),
                   ),
                 ),

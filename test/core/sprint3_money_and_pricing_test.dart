@@ -32,7 +32,7 @@ void main() {
     });
 
     test('formats cleanly and rejects invalid inputs', () {
-      expect(const Money.fromPiasters(123450).formatEgp(), '1234.50 ج');
+      expect(const Money.fromPiasters(123450).formatEgp(), '1,234.50 ج');
       expect(const Money.fromPiasters(-505).formatEgp(withCurrency: false), '-5.05');
       expect(
         () => Money.parseEgp('abc'),

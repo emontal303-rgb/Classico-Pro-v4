@@ -10,6 +10,7 @@ import 'package:classico_pro/core/theme/app_typography.dart';
 import 'package:classico_pro/core/ui_services/queued_dialog_service.dart';
 import 'package:classico_pro/core/ui_services/toast_service.dart';
 import 'package:classico_pro/presentation/desktop/common/desktop_data_grid.dart';
+import 'package:classico_pro/presentation/desktop/common/desktop_resizable_split.dart';
 import 'package:classico_pro/presentation/desktop/lounge_pos/desktop_lounge_side_panel.dart';
 import 'package:classico_pro/presentation/desktop/theme/desktop_tokens.dart';
 import 'package:flutter/material.dart';
@@ -79,11 +80,8 @@ class _DesktopLoungeViewState extends ConsumerState<DesktopLoungeView> {
 
     return Padding(
       padding: EdgeInsetsDirectional.all(ds.panelPadding),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: <Widget>[
-          Expanded(
-            child: Container(
+      child: DesktopResizableSplit(
+        main: Container(
               decoration: BoxDecoration(
                 color: tokens.surface,
                 borderRadius: BorderRadius.circular(ds.cardRadius + 2),
@@ -203,7 +201,10 @@ class _DesktopLoungeViewState extends ConsumerState<DesktopLoungeView> {
                       ),
                       border: Border(top: BorderSide(color: tokens.borderSubtle)),
                     ),
-                    child: Row(
+                    child: Wrap(
+                      spacing: 8,
+                      runSpacing: 8,
+                      crossAxisAlignment: WrapCrossAlignment.center,
                       children: <Widget>[
                         FilledButton.icon(
                           onPressed: () => unawaited(_openNewTable()),
@@ -214,7 +215,6 @@ class _DesktopLoungeViewState extends ConsumerState<DesktopLoungeView> {
                           ),
                           label: const Text('فتح فاتورة / طاولة'),
                         ),
-                        const SizedBox(width: 8),
                         OutlinedButton.icon(
                           onPressed: () => unawaited(_openQuickTakeaway()),
                           icon: AppIcons.build(AppIcons.shoppingCart, size: 16),
@@ -226,10 +226,7 @@ class _DesktopLoungeViewState extends ConsumerState<DesktopLoungeView> {
                 ],
               ),
             ),
-          ),
-          SizedBox(width: ds.sectionGap),
-          DesktopLoungeSidePanel(state: st, selected: selected),
-        ],
+        sidePanel: DesktopLoungeSidePanel(state: st, selected: selected),
       ),
     );
   }

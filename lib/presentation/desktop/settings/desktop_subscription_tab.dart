@@ -51,10 +51,14 @@ class _DesktopSubscriptionTabState extends ConsumerState<DesktopSubscriptionTab>
                 children: <Widget>[
                   AppIcons.build(AppIcons.devices, size: 18, color: tokens.accent),
                   const SizedBox(width: 8),
-                  Text(
-                    'الأجهزة المرتبطة بالشجرة (${state.linkedDevices.length})',
-                    style: Theme.of(context).textTheme.titleSmall?.copyWith(
-                      fontWeight: FontWeight.w800,
+                  Expanded(
+                    child: Text(
+                      'الأجهزة المرتبطة بالشجرة (${state.linkedDevices.length})',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: Theme.of(context).textTheme.titleSmall?.copyWith(
+                        fontWeight: FontWeight.w800,
+                      ),
                     ),
                   ),
                   const Spacer(),

@@ -131,9 +131,13 @@ class _DesktopSalariesTabState extends ConsumerState<DesktopSalariesTab> {
               label: const Text('العودة للملخص العام'),
             ),
             const SizedBox(width: 8),
-            Text(
-              'كشف حساب: ${selected.name}',
-              style: Theme.of(context).textTheme.titleMedium,
+            Expanded(
+              child: Text(
+                'كشف حساب: ${selected.name}',
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: Theme.of(context).textTheme.titleMedium,
+              ),
             ),
           ],
         ),
@@ -218,7 +222,7 @@ class _DesktopSalariesTabState extends ConsumerState<DesktopSalariesTab> {
               border: Border.all(color: tokens.borderSubtle),
             ),
             child: DesktopDataGrid(
-              minWidth: 560,
+              minWidth: 640,
               columns: const <DesktopGridColumn>[
                 DesktopGridColumn(label: 'التاريخ', fixedWidth: 140),
                 DesktopGridColumn(label: 'النوع', fixedWidth: 110),

@@ -23,22 +23,31 @@ import 'package:drift/drift.dart' show Value;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-/// All 9 Settings / Admin tabs matching `docs/FEATURE_AUDIT_V3.md §8`.
+/// All 9 Desktop Settings / Admin sections grouped for the vertical
+/// Stripe-style Master-Detail sidebar rail (distinct from Mobile's hub!).
 enum SettingsTab {
-  staff('settings_staff', 'الموظفون', AppIcons.users),
-  salaries('settings_salaries', 'المرتبات', AppIcons.wallet),
-  journal('settings_journal', 'اليومية', AppIcons.notebook),
-  reports('settings_reports', 'التقارير', AppIcons.chartBar),
-  analytics('settings_analytics', 'ذكاء الأعمال (BI)', AppIcons.chartLine),
-  activity('settings_activity', 'سجل النشاط', AppIcons.history),
-  identity('settings_identity', 'الهوية والتسعير', AppIcons.palette),
-  system('settings_system', 'النظام', AppIcons.sliders),
-  subscription('settings_subscription', 'اشتراكي', AppIcons.key);
+  staff('settings_staff', 'الموظفون', 'إدارة الحسابات والصلاحيات', 'الفريق والتشغيل', AppIcons.users),
+  salaries('settings_salaries', 'المرتبات', 'الرواتب والسلف والمسحوبات', 'الفريق والتشغيل', AppIcons.wallet),
+  journal('settings_journal', 'اليومية', 'تقفيل الوردية وجرد الدرج', 'المالية والتحليلات', AppIcons.notebook),
+  reports('settings_reports', 'التقارير', 'كشوف PDF وExcel التفصيلية', 'المالية والتحليلات', AppIcons.chartBar),
+  analytics('settings_analytics', 'ذكاء الأعمال (BI)', '9 مخططات وتحليلات ربحية', 'المالية والتحليلات', AppIcons.chartLine),
+  activity('settings_activity', 'سجل النشاط', 'سجل تدقيق غير قابل للتعديل', 'المالية والتحليلات', AppIcons.history),
+  identity('settings_identity', 'الهوية والتسعير', 'الشعار وفئات الأجهزة والأسعار', 'الإعدادات', AppIcons.palette),
+  system('settings_system', 'النظام', 'النسخ الاحتياطية والكاش والتحديثات', 'الإعدادات', AppIcons.sliders),
+  subscription('settings_subscription', 'اشتراكي', 'مفتاح CP1 والأجهزة المرتبطة', 'الحساب', AppIcons.key);
 
-  const SettingsTab(this.permissionKey, this.label, this.icon);
+  const SettingsTab(
+    this.permissionKey,
+    this.label,
+    this.subtitle,
+    this.group,
+    this.icon,
+  );
 
   final String permissionKey;
   final String label;
+  final String subtitle;
+  final String group;
   final AppIcon icon;
 
   static SettingsTab fromName(String? raw) {
@@ -122,73 +131,241 @@ class _DesktopSettingsViewState extends ConsumerState<DesktopSettingsView> {
         : (allowed.isNotEmpty ? allowed.first : SettingsTab.subscription);
     final Color accentFg = tokens.isDark ? tokens.accent : tokens.accentStrong;
 
+    // Preserve logical group order for the Desktop vertical sidebar rail.
+    final List<String> groups = <String>[];
+    for (final SettingsTab t in allowed) {
+      if (!groups.contains(t.group)) groups.add(t.group);
+    }
+
     return Padding(
       padding: EdgeInsetsDirectional.all(ds.panelPadding),
-      child: Column(
+      child: Row(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: <Widget>[
-          Row(
-            children: <Widget>[
-              Expanded(
-                child: DesktopBranchScopeBar(onChanged: _onBranchScopeChanged),
-              ),
-              Container(
-                padding: const EdgeInsetsDirectional.symmetric(horizontal: 10, vertical: 4),
-                decoration: BoxDecoration(
-                  color: tokens.accentSoft,
-                  borderRadius: BorderRadius.circular(8),
-                ),
-                child: Directionality(
-                  textDirection: TextDirection.ltr,
-                  child: Text(
-                    'v4.0.0-Pro',
-                    style: TextStyle(
-                      fontSize: 11,
-                      fontWeight: FontWeight.w800,
-                      color: accentFg,
+          // Left/Start vertical Master Sidebar Rail (Desktop-only pattern)
+          Container(
+            width: 256,
+            padding: const EdgeInsetsDirectional.all(14),
+            decoration: BoxDecoration(
+              color: tokens.surface,
+              borderRadius: BorderRadius.circular(ds.cardRadius + 2),
+              border: Border.all(color: tokens.borderSubtle),
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: <Widget>[
+                Row(
+                  children: <Widget>[
+                    Container(
+                      width: 38,
+                      height: 38,
+                      decoration: BoxDecoration(
+                        color: tokens.accentSoft,
+                        borderRadius: BorderRadius.circular(10),
+                      ),
+                      child: Center(
+                        child: AppIcons.build(
+                          AppIcons.sliders,
+                          size: 20,
+                          color: accentFg,
+                        ),
+                      ),
                     ),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: <Widget>[
+                          Text(
+                            'لوحة الإدارة',
+                            style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                              fontWeight: FontWeight.w800,
+                            ),
+                          ),
+                          Text(
+                            'Classico Pro v4',
+                            textDirection: TextDirection.ltr,
+                            style: Theme.of(context).textTheme.bodySmall,
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 12),
+                Divider(color: tokens.borderSubtle, height: 1),
+                const SizedBox(height: 10),
+                Expanded(
+                  child: ListView(
+                    children: <Widget>[
+                      for (final String group in groups) ...<Widget>[
+                        Padding(
+                          padding: const EdgeInsetsDirectional.fromSTEB(8, 12, 8, 6),
+                          child: Text(
+                            group,
+                            style: Theme.of(context).textTheme.labelMedium?.copyWith(
+                              color: tokens.textMuted,
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                        ),
+                        for (final SettingsTab tab
+                            in allowed.where((SettingsTab t) => t.group == group))
+                          _DesktopSidebarTile(
+                            tab: tab,
+                            selected: tab == effective,
+                            accentFg: accentFg,
+                            onTap: () => _selectTab(tab),
+                          ),
+                      ],
+                    ],
                   ),
                 ),
-              ),
-            ],
-          ),
-          SizedBox(height: ds.sectionGap * 0.7),
-          SingleChildScrollView(
-            scrollDirection: Axis.horizontal,
-            child: Row(
-              children: allowed.map((SettingsTab tab) {
-                final bool selected = tab == effective;
-                return Padding(
-                  padding: const EdgeInsetsDirectional.only(end: 6),
-                  child: ChoiceChip(
-                    avatar: AppIcons.build(
-                      tab.icon,
-                      size: 15,
-                      color: selected ? accentFg : tokens.textSecondary,
-                    ),
-                    label: Text(tab.label),
-                    selected: selected,
-                    onSelected: (_) => _selectTab(tab),
-                  ),
-                );
-              }).toList(growable: false),
+              ],
             ),
           ),
-          SizedBox(height: ds.sectionGap * 0.8),
+          SizedBox(width: ds.sectionGap),
+          // Right/End spacious Workspace Canvas
           Expanded(
-            child: switch (effective) {
-              SettingsTab.staff => const DesktopStaffTab(),
-              SettingsTab.salaries => const DesktopSalariesTab(),
-              SettingsTab.journal => const DesktopJournalTab(),
-              SettingsTab.reports => const DesktopReportsTab(),
-              SettingsTab.analytics => const DesktopAnalyticsTab(),
-              SettingsTab.activity => const DesktopActivityTab(),
-              SettingsTab.identity => const DesktopIdentityTab(),
-              SettingsTab.system => const DesktopSystemTab(),
-              SettingsTab.subscription => const DesktopSubscriptionTab(),
-            },
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: <Widget>[
+                Container(
+                  padding: const EdgeInsetsDirectional.symmetric(
+                    horizontal: 18,
+                    vertical: 14,
+                  ),
+                  decoration: BoxDecoration(
+                    color: tokens.surface,
+                    borderRadius: BorderRadius.circular(ds.cardRadius + 2),
+                    border: Border.all(color: tokens.borderSubtle),
+                  ),
+                  child: Row(
+                    children: <Widget>[
+                      Container(
+                        width: 42,
+                        height: 42,
+                        decoration: BoxDecoration(
+                          color: tokens.accentSoft,
+                          borderRadius: BorderRadius.circular(12),
+                        ),
+                        child: Center(
+                          child: AppIcons.build(
+                            effective.icon,
+                            size: 22,
+                            color: accentFg,
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: 14),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: <Widget>[
+                            Text(
+                              effective.label,
+                              style: Theme.of(context).textTheme.titleLarge?.copyWith(
+                                fontWeight: FontWeight.w800,
+                              ),
+                            ),
+                            Text(
+                              effective.subtitle,
+                              style: Theme.of(context).textTheme.bodySmall,
+                            ),
+                          ],
+                        ),
+                      ),
+                      Flexible(
+                        child: DesktopBranchScopeBar(
+                          onChanged: _onBranchScopeChanged,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                SizedBox(height: ds.sectionGap),
+                Expanded(
+                  child: switch (effective) {
+                    SettingsTab.staff => const DesktopStaffTab(),
+                    SettingsTab.salaries => const DesktopSalariesTab(),
+                    SettingsTab.journal => const DesktopJournalTab(),
+                    SettingsTab.reports => const DesktopReportsTab(),
+                    SettingsTab.analytics => const DesktopAnalyticsTab(),
+                    SettingsTab.activity => const DesktopActivityTab(),
+                    SettingsTab.identity => const DesktopIdentityTab(),
+                    SettingsTab.system => const DesktopSystemTab(),
+                    SettingsTab.subscription => const DesktopSubscriptionTab(),
+                  },
+                ),
+              ],
+            ),
           ),
         ],
+      ),
+    );
+  }
+}
+
+class _DesktopSidebarTile extends StatelessWidget {
+  const _DesktopSidebarTile({
+    required this.tab,
+    required this.selected,
+    required this.accentFg,
+    required this.onTap,
+  });
+
+  final SettingsTab tab;
+  final bool selected;
+  final Color accentFg;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final AppTokens tokens = AppTokens.of(context);
+    return Padding(
+      padding: const EdgeInsetsDirectional.only(bottom: 4),
+      child: Material(
+        color: selected ? tokens.accentSoft : Colors.transparent,
+        borderRadius: BorderRadius.circular(10),
+        child: InkWell(
+          onTap: onTap,
+          borderRadius: BorderRadius.circular(10),
+          hoverColor: tokens.surfaceHover,
+          child: Container(
+            constraints: const BoxConstraints(minHeight: 44),
+            padding: const EdgeInsetsDirectional.symmetric(horizontal: 10, vertical: 8),
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(10),
+              border: BorderDirectional(
+                start: BorderSide(
+                  color: selected ? accentFg : Colors.transparent,
+                  width: 3,
+                ),
+              ),
+            ),
+            child: Row(
+              children: <Widget>[
+                AppIcons.build(
+                  tab.icon,
+                  size: 19,
+                  color: selected ? accentFg : tokens.textSecondary,
+                ),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Text(
+                    tab.label,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                      fontWeight: selected ? FontWeight.w800 : FontWeight.w600,
+                      color: selected ? tokens.textPrimary : tokens.textSecondary,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
       ),
     );
   }

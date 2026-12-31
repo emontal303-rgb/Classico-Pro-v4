@@ -113,7 +113,7 @@ class _DesktopCustomersViewState extends ConsumerState<DesktopCustomersView> {
                   decoration: const InputDecoration(
                     hintText: 'بحث بالاسم أو الهاتف...',
                     isDense: true,
-                    prefixIcon: Icon(Icons.search, size: 18),
+                    prefixIcon: Icon(AppIcons.search, size: 18),
                   ),
                 ),
               ),
@@ -153,7 +153,7 @@ class _DesktopCustomersViewState extends ConsumerState<DesktopCustomersView> {
                     DesktopGridColumn(label: 'الهاتف', flex: 2),
                     DesktopGridColumn(label: 'حد الائتمان', flex: 1),
                     DesktopGridColumn(label: 'الرصيد المتبقي', flex: 2),
-                    DesktopGridColumn(label: 'إجراءات', fixedWidth: 230),
+                    DesktopGridColumn(label: 'إجراءات', fixedWidth: 260),
                   ],
                   rows: filtered
                       .map((CustomerRow c) {

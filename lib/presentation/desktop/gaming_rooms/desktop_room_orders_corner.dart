@@ -90,7 +90,7 @@ class _DesktopRoomOrdersCornerState extends State<DesktopRoomOrdersCorner> {
             decoration: const InputDecoration(
               hintText: 'بحث عن صنف...',
               isDense: true,
-              prefixIcon: Icon(Icons.search, size: 18),
+              prefixIcon: Icon(AppIcons.search, size: 18),
             ),
           ),
         ),
@@ -145,11 +145,48 @@ class _DesktopRoomOrdersCornerState extends State<DesktopRoomOrdersCorner> {
             ),
             child: widget.orders.isEmpty
                 ? Center(
-                    child: Text(
-                      widget.running
-                          ? 'لا توجد طلبات مضافة'
-                          : 'ابدأ الجلسة لإضافة طلبات',
-                      style: Theme.of(context).textTheme.bodySmall,
+                    child: Padding(
+                      padding: const EdgeInsetsDirectional.all(16),
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: <Widget>[
+                          Container(
+                            width: 52,
+                            height: 52,
+                            decoration: BoxDecoration(
+                              color: tokens.accentSoft,
+                              shape: BoxShape.circle,
+                            ),
+                            child: Center(
+                              child: AppIcons.build(
+                                AppIcons.shoppingCart,
+                                size: 24,
+                                color: tokens.isDark
+                                    ? tokens.accent
+                                    : tokens.accentStrong,
+                              ),
+                            ),
+                          ),
+                          const SizedBox(height: 10),
+                          Text(
+                            widget.running
+                                ? 'لا توجد طلبات مضافة'
+                                : 'ابدأ الجلسة لإضافة طلبات',
+                            textAlign: TextAlign.center,
+                            style: Theme.of(context).textTheme.labelLarge?.copyWith(
+                              color: tokens.textPrimary,
+                            ),
+                          ),
+                          const SizedBox(height: 4),
+                          Text(
+                            widget.running
+                                ? 'ابحث عن صنف أعلاه أو اضغط «عرض الكل»'
+                                : 'اختر الفئة والسعر ثم اضغط «بدء»',
+                            textAlign: TextAlign.center,
+                            style: Theme.of(context).textTheme.bodySmall,
+                          ),
+                        ],
+                      ),
                     ),
                   )
                 : ListView.separated(
@@ -175,7 +212,7 @@ class _DesktopRoomOrdersCornerState extends State<DesktopRoomOrdersCorner> {
                             '${o.qty}',
                             style: AppTypography.tabular(
                               Theme.of(context).textTheme.labelSmall ??
-                                  const TextStyle(fontSize: 11),
+                                  const TextStyle(fontSize: 12),
                             ),
                           ),
                           const SizedBox(width: 8),

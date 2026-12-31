@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:classico_pro/core/accounting/money.dart';
+import 'package:classico_pro/core/accounting/money_input_formatter.dart';
 import 'package:classico_pro/core/catalog/menu_category_catalog.dart';
 import 'package:classico_pro/core/database/app_database.dart';
 import 'package:classico_pro/core/icons/app_icons.dart';
@@ -69,24 +70,54 @@ class _DesktopMenuTabState extends ConsumerState<DesktopMenuTab> {
                     controller: priceCtrl,
                     textDirection: TextDirection.ltr,
                     keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                    inputFormatters: const <MoneyTextInputFormatter>[
+                      MoneyTextInputFormatter(),
+                    ],
                     decoration: const InputDecoration(labelText: 'سعر البيع (ج)'),
                   ),
-                  const SizedBox(height: 10),
+                  const SizedBox(height: 12),
+                  Text(
+                    'التصنيف الذكي',
+                    style: Theme.of(ctx).textTheme.labelMedium?.copyWith(
+                      color: AppTokens.of(ctx).textSecondary,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                  const SizedBox(height: 6),
                   DropdownButtonFormField<String>(
+                    isExpanded: true,
                     initialValue: categoryKey,
-                    decoration: const InputDecoration(labelText: 'التصنيف الذكي'),
+                    menuMaxHeight: 360,
+                    decoration: const InputDecoration(
+                      contentPadding: EdgeInsetsDirectional.symmetric(horizontal: 12, vertical: 8),
+                    ),
                     items: <DropdownMenuItem<String>>[
-                      const DropdownMenuItem<String>(
+                      DropdownMenuItem<String>(
                         value: 'auto',
-                        child: Text('تلقائي حسب الاسم'),
+                        child: _CategoryOptionRow(
+                          icon: AppIcons.palette,
+                          label: 'تلقائي حسب الاسم',
+                          color: AppTokens.of(ctx).isDark ? AppTokens.of(ctx).accent : AppTokens.of(ctx).accentStrong,
+                        ),
                       ),
                       ...MenuCategoryCatalog.categories.map(
                         (MenuCategoryDef c) => DropdownMenuItem<String>(
                           value: c.key,
-                          child: Text(c.label),
+                          child: _CategoryOptionRow(
+                            icon: c.icon,
+                            label: c.label,
+                            color: MenuCategoryCatalog.accentColor(AppTokens.of(ctx), c.key),
+                          ),
                         ),
                       ),
-                      const DropdownMenuItem<String>(value: 'other', child: Text('أخرى')),
+                      DropdownMenuItem<String>(
+                        value: 'other',
+                        child: _CategoryOptionRow(
+                          icon: AppIcons.tag,
+                          label: 'أخرى',
+                          color: AppTokens.of(ctx).textSecondary,
+                        ),
+                      ),
                     ],
                     onChanged: (String? v) {
                       if (v != null) setLocal(() => categoryKey = v);
@@ -195,7 +226,7 @@ class _DesktopMenuTabState extends ConsumerState<DesktopMenuTab> {
                 decoration: const InputDecoration(
                   hintText: 'بحث عن صنف أو فئة...',
                   isDense: true,
-                  prefixIcon: Icon(Icons.search, size: 18),
+                  prefixIcon: Icon(AppIcons.search, size: 18),
                 ),
               ),
             ),
@@ -343,4 +374,24 @@ class _DesktopMenuTabState extends ConsumerState<DesktopMenuTab> {
       ],
     );
   }
+}
+
+class _CategoryOptionRow extends StatelessWidget {
+  const _CategoryOptionRow({required this.icon, required this.label, required this.color});
+  final AppIcon icon;
+  final String label;
+  final Color color;
+  @override
+  Widget build(BuildContext context) => Row(
+    children: <Widget>[
+      Container(
+        width: 28,
+        height: 28,
+        decoration: BoxDecoration(color: color.withValues(alpha: 0.16), borderRadius: BorderRadius.circular(8)),
+        child: Center(child: AppIcons.build(icon, size: 16, color: color)),
+      ),
+      const SizedBox(width: 10),
+      Expanded(child: Text(label, maxLines: 1, overflow: TextOverflow.ellipsis)),
+    ],
+  );
 }

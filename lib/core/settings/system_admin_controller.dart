@@ -15,6 +15,7 @@ import 'package:classico_pro/core/security/license_service.dart';
 import 'package:classico_pro/core/security/rbac_catalog.dart';
 import 'package:classico_pro/core/security/staff_session.dart';
 import 'package:classico_pro/core/sync/sync_controller.dart';
+import 'package:classico_pro/core/ui_services/toast_service.dart';
 import 'package:drift/drift.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:path/path.dart' as p;
@@ -157,6 +158,10 @@ class SystemAdminController extends Notifier<SystemAdminState> {
     );
     ref.read(hiddenSystemPagesProvider.notifier).setHidden(next);
     state = state.copyWith(hiddenPages: next);
+    ref.read(toastProvider.notifier).success(
+      isVisible ? 'تم إظهار الصفحة فوراً.' : 'تم إخفاء الصفحة فوراً.',
+      title: 'ظهور الصفحات',
+    );
   }
 
   Future<void> setArchiveCutoffMonths(int months) async {
@@ -176,16 +181,20 @@ class SystemAdminController extends Notifier<SystemAdminState> {
       final CacheCleanupReport report = await cleaner.clean();
       final CacheCleanupPreview preview = await cleaner.preview();
       if (!ref.mounted) return;
+      final String msg =
+          'تم التنظيف بنجاح — تم تحرير ${(report.bytesFreed / 1024).toStringAsFixed(1)} KB وحذف ${report.syncedOutboxRowsPurged} سجل مزامنة مكتمل.';
       state = state.copyWith(
         isBusy: false,
         lastCacheReport: report,
         cachePreview: preview,
-        statusMessage:
-            'تم التنظيف بنجاح — تم تحرير ${(report.bytesFreed / 1024).toStringAsFixed(1)} KB وحذف ${report.syncedOutboxRowsPurged} سجل مزامنة مكتمل.',
+        statusMessage: msg,
       );
+      ref.read(toastProvider.notifier).success(msg, title: 'تنظيف الكاش');
     } on Exception catch (e) {
       if (!ref.mounted) return;
-      state = state.copyWith(isBusy: false, errorMessage: 'فشل التنظيف: $e');
+      final String msg = 'فشل التنظيف: $e';
+      state = state.copyWith(isBusy: false, errorMessage: msg);
+      ref.read(toastProvider.notifier).error(msg, title: 'تنظيف الكاش');
     }
   }
 
@@ -203,18 +212,19 @@ class SystemAdminController extends Notifier<SystemAdminState> {
       );
       final List<SystemBackupCandidateVm> candidates = await _loadCandidates();
       if (!ref.mounted) return;
+      final String msg =
+          'تم حفظ النسخة الاحتياطية المضغوطة (.cbk.gz): ${(res.compressedBytes / 1024).toStringAsFixed(1)} KB';
       state = state.copyWith(
         isBusy: false,
         backupCandidates: candidates,
-        statusMessage:
-            'تم حفظ النسخة الاحتياطية المضغوطة (.cbk.gz): ${(res.compressedBytes / 1024).toStringAsFixed(1)} KB',
+        statusMessage: msg,
       );
+      ref.read(toastProvider.notifier).success(msg, title: 'نسخة احتياطية');
     } on Exception catch (e) {
       if (!ref.mounted) return;
-      state = state.copyWith(
-        isBusy: false,
-        errorMessage: 'فشل إنشاء النسخة الاحتياطية: $e',
-      );
+      final String msg = 'فشل إنشاء النسخة الاحتياطية: $e';
+      state = state.copyWith(isBusy: false, errorMessage: msg);
+      ref.read(toastProvider.notifier).error(msg, title: 'نسخة احتياطية');
     }
   }
 
@@ -229,17 +239,18 @@ class SystemAdminController extends Notifier<SystemAdminState> {
       final RestoreResult res = await engine.restoreFromFile(file);
       await refresh();
       if (!ref.mounted) return null;
+      final String msg = 'تمت الاستعادة بنجاح (${res.restoredRecords} سجل).';
       state = state.copyWith(
         isBusy: false,
-        statusMessage: 'تمت الاستعادة بنجاح (${res.restoredRecords} سجل).',
+        statusMessage: msg,
       );
+      ref.read(toastProvider.notifier).success(msg, title: 'استعادة البيانات');
       return null;
     } on Exception catch (e) {
       if (!ref.mounted) return e.toString();
-      state = state.copyWith(
-        isBusy: false,
-        errorMessage: 'فشلت الاستعادة: $e',
-      );
+      final String msg = 'فشلت الاستعادة: $e';
+      state = state.copyWith(isBusy: false, errorMessage: msg);
+      ref.read(toastProvider.notifier).error(msg, title: 'استعادة البيانات');
       return e.toString();
     }
   }

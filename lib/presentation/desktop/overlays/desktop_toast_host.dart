@@ -19,10 +19,10 @@ class DesktopToastHost extends ConsumerWidget {
 
     final DesktopDesignSystem ds = DesktopDesignSystem.of(context);
     return PositionedDirectional(
-      bottom: ds.statusBarHeight + 12,
-      start: 16,
+      bottom: ds.statusBarHeight + 16,
+      start: 20,
       child: ConstrainedBox(
-        constraints: const BoxConstraints(maxWidth: 360),
+        constraints: const BoxConstraints(maxWidth: 420),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -30,7 +30,7 @@ class DesktopToastHost extends ConsumerWidget {
               .map(
                 (AppToast toast) => Padding(
                   key: ValueKey<String>(toast.id),
-                  padding: const EdgeInsetsDirectional.only(top: 8),
+                  padding: const EdgeInsetsDirectional.only(top: 10),
                   child: _DesktopToastCard(
                     toast: toast,
                     onDismiss: () =>
@@ -56,27 +56,33 @@ class _DesktopToastCard extends StatelessWidget {
     final AppTokens tokens = AppTokens.of(context);
     final DesktopDesignSystem ds = DesktopDesignSystem.of(context);
 
-    final (Color accent, IconData icon) = switch (toast.severity) {
-      ToastSeverity.success => (tokens.success, AppIcons.success),
-      ToastSeverity.warning => (tokens.warning, AppIcons.warning),
-      ToastSeverity.error => (tokens.danger, AppIcons.warning),
-      ToastSeverity.info => (tokens.info, AppIcons.info),
+    final (Color accent, Color softBg, IconData icon) = switch (toast.severity) {
+      ToastSeverity.success => (tokens.success, tokens.successSoft, AppIcons.success),
+      ToastSeverity.warning => (tokens.warning, tokens.warningSoft, AppIcons.warning),
+      ToastSeverity.error => (tokens.danger, tokens.dangerSoft, AppIcons.warning),
+      ToastSeverity.info => (tokens.info, tokens.infoSoft, AppIcons.info),
     };
 
-    return Material(
-      color: tokens.surfaceElevated,
-      borderRadius: BorderRadius.circular(ds.controlRadius + 2),
-      elevation: 0,
-      child: Container(
-        padding: const EdgeInsetsDirectional.fromSTEB(12, 10, 8, 10),
+    return Semantics(
+      container: true,
+      liveRegion: true,
+      label: toast.title != null
+          ? '${toast.title}: ${toast.message}'
+          : toast.message,
+      child: Material(
+        color: tokens.surfaceElevated,
+        borderRadius: BorderRadius.circular(ds.cardRadius),
+        elevation: 0,
+        child: Container(
+        padding: const EdgeInsetsDirectional.fromSTEB(14, 12, 8, 12),
         decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(ds.controlRadius + 2),
-          border: Border.all(color: tokens.borderStrong),
+          borderRadius: BorderRadius.circular(ds.cardRadius),
+          border: Border.all(color: accent.withValues(alpha: 0.45)),
           boxShadow: <BoxShadow>[
             BoxShadow(
               color: tokens.shadowSoft,
-              blurRadius: 16,
-              offset: const Offset(0, 6),
+              blurRadius: 22,
+              offset: const Offset(0, 8),
             ),
           ],
         ),
@@ -84,53 +90,60 @@ class _DesktopToastCard extends StatelessWidget {
           mainAxisSize: MainAxisSize.min,
           children: <Widget>[
             Container(
-              width: 3,
-              height: 28,
+              width: 36,
+              height: 36,
               decoration: BoxDecoration(
-                color: accent,
-                borderRadius: BorderRadius.circular(2),
+                color: softBg,
+                borderRadius: BorderRadius.circular(10),
               ),
+              child: Center(child: AppIcons.build(icon, size: 20, color: accent)),
             ),
-            const SizedBox(width: 10),
-            AppIcons.build(icon, size: 18, color: accent),
-            const SizedBox(width: 10),
+            const SizedBox(width: 12),
             Flexible(
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: <Widget>[
                   if (toast.title != null)
-                    Text(
-                      toast.title!,
-                      style: Theme.of(context).textTheme.labelLarge,
+                    Padding(
+                      padding: const EdgeInsetsDirectional.only(bottom: 2),
+                      child: Text(
+                        toast.title!,
+                        style: Theme.of(context).textTheme.labelLarge?.copyWith(
+                          color: tokens.textPrimary,
+                          fontWeight: FontWeight.w800,
+                        ),
+                      ),
                     ),
                   Text(
                     toast.message,
                     maxLines: 3,
                     overflow: TextOverflow.ellipsis,
-                    style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                    style: Theme.of(context).textTheme.bodyMedium?.copyWith(
                       color: tokens.textPrimary,
                     ),
                   ),
                 ],
               ),
             ),
+            const SizedBox(width: 4),
             IconButton(
               onPressed: onDismiss,
-              visualDensity: VisualDensity.compact,
               tooltip: 'إغلاق الإشعار',
               icon: AppIcons.build(
                 AppIcons.close,
-                size: 14,
+                size: 16,
                 color: tokens.textSecondary,
               ),
             ),
           ],
         ),
       ),
+    ),
     )
         .animate()
-        .fadeIn(duration: const Duration(milliseconds: 180))
-        .slideY(begin: 0.15, end: 0, curve: Curves.easeOutCubic);
+        .fadeIn(duration: const Duration(milliseconds: 220))
+        .slideY(begin: 0.2, end: 0, curve: Curves.easeOutCubic)
+        .scale(begin: const Offset(0.96, 0.96), end: const Offset(1, 1));
   }
 }

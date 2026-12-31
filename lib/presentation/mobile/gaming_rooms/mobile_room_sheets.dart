@@ -178,7 +178,7 @@ Future<void> showMobileRoomOrdersSheet(
                         setLocal(() => search = v.trim().toLowerCase()),
                     decoration: const InputDecoration(
                       hintText: 'بحث عن صنف...',
-                      prefixIcon: Icon(Icons.search),
+                      prefixIcon: Icon(AppIcons.search, size: 18),
                     ),
                   ),
                   const SizedBox(height: 10),

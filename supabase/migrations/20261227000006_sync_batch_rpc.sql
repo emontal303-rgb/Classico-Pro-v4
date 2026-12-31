@@ -64,13 +64,14 @@ BEGIN
     v_operation := LOWER(TRIM(COALESCE(v_op ->> 'operation', 'upsert')));
     v_payload := COALESCE(v_op -> 'payload', '{}'::jsonb);
 
-    IF v_mutation_id IS NULL OR LENGTH(v_mutation_id) < 8 THEN
+    IF v_mutation_id IS NULL
+       OR v_mutation_id !~* '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$' THEN
       v_results := v_results || jsonb_build_object(
         'mutation_id', COALESCE(v_mutation_id, ''),
         'status', 'error',
         'retryable', FALSE,
         'code', 'INVALID_MUTATION_ID',
-        'message', 'Missing or invalid mutation_id'
+        'message', 'Missing or invalid UUID mutation_id'
       );
       CONTINUE;
     END IF;

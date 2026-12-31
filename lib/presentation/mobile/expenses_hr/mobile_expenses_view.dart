@@ -180,7 +180,7 @@ class _MobileExpensesViewState extends ConsumerState<MobileExpensesView> {
                   decoration: const InputDecoration(
                     hintText: 'بحث في المصروفات...',
                     isDense: true,
-                    prefixIcon: Icon(Icons.search, size: 18),
+                    prefixIcon: Icon(AppIcons.search, size: 18),
                   ),
                 ),
               ),

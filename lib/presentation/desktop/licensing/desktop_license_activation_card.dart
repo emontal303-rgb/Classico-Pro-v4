@@ -5,6 +5,7 @@ import 'package:classico_pro/core/theme/app_tokens.dart';
 import 'package:classico_pro/core/theme/app_typography.dart';
 import 'package:classico_pro/core/ui_services/queued_dialog_service.dart';
 import 'package:classico_pro/core/ui_services/toast_service.dart';
+import 'package:classico_pro/presentation/desktop/licensing/desktop_activation_celebration.dart';
 import 'package:classico_pro/presentation/desktop/theme/desktop_tokens.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -59,7 +60,18 @@ class _DesktopLicenseActivationCardState
       if (!mounted) return;
       if (result.isAllowed) {
         _keyController.clear();
-        ref.read(toastProvider.notifier).success('تم تفعيل الترخيص بنجاح.');
+        ref.read(toastProvider.notifier).success(
+          'تم تفعيل الترخيص بنجاح — مرحباً بك في Classico Pro!',
+          title: 'تفعيل الاشتراك',
+        );
+        final String? exp = result.expiresAtUtc?.toIso8601String().split('T').first;
+        await DesktopActivationCelebration.show(
+          context,
+          planLabel: result.plan,
+          businessName: result.businessName,
+          expiresLabel: exp,
+          maxDevices: result.maxDevices,
+        );
       } else {
         ref.read(toastProvider.notifier).error(result.message);
       }

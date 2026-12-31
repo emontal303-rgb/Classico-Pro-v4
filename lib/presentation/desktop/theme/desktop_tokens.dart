@@ -31,16 +31,16 @@ class DesktopDesignSystem extends ThemeExtension<DesktopDesignSystem> {
   final double paletteMaxWidth;
 
   static const DesktopDesignSystem standard = DesktopDesignSystem(
-    topBarHeight: 60,
-    statusBarHeight: 30,
-    controlHeight: 36,
-    tableRowHeight: 40,
-    controlRadius: 8,
-    cardRadius: 10,
-    panelPadding: 16,
-    sectionGap: 14,
-    dialogMaxWidth: 460,
-    paletteMaxWidth: 560,
+    topBarHeight: 66,
+    statusBarHeight: 34,
+    controlHeight: 42,
+    tableRowHeight: 48,
+    controlRadius: 10,
+    cardRadius: 12,
+    panelPadding: 20,
+    sectionGap: 16,
+    dialogMaxWidth: 500,
+    paletteMaxWidth: 600,
   );
 
   static DesktopDesignSystem of(BuildContext context) {
@@ -53,8 +53,8 @@ class DesktopDesignSystem extends ThemeExtension<DesktopDesignSystem> {
       controlRadius: standard.controlRadius,
       cardRadius: standard.cardRadius,
       minButtonHeight: standard.controlHeight,
-      typographyScale: 0.96,
-      visualDensity: VisualDensity.compact,
+      typographyScale: 1.14,
+      visualDensity: VisualDensity.standard,
       platformExtension: standard,
     );
   }

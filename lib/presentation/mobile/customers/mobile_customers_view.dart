@@ -133,7 +133,7 @@ class _MobileCustomersViewState extends ConsumerState<MobileCustomersView> {
                   decoration: const InputDecoration(
                     hintText: 'بحث عن عميل...',
                     isDense: true,
-                    prefixIcon: Icon(Icons.search, size: 18),
+                    prefixIcon: Icon(AppIcons.search, size: 18),
                   ),
                 ),
               ),

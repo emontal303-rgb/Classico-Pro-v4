@@ -77,7 +77,7 @@ class _DesktopStaffTabState extends ConsumerState<DesktopStaffTab> {
                 DesktopGridColumn(label: 'دورة الراتب', fixedWidth: 90),
                 DesktopGridColumn(label: 'الراتب الأساسي', fixedWidth: 115),
                 DesktopGridColumn(label: 'المتبقي', fixedWidth: 115),
-                DesktopGridColumn(label: 'إجراءات', fixedWidth: 150, alignment: AlignmentDirectional.center),
+                DesktopGridColumn(label: 'إجراءات', fixedWidth: 176, alignment: AlignmentDirectional.center),
               ],
               rows: state.filtered.map((StaffAdminVm emp) {
                 return DesktopGridRow(
@@ -87,7 +87,12 @@ class _DesktopStaffTabState extends ConsumerState<DesktopStaffTab> {
                       mainAxisAlignment: MainAxisAlignment.center,
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: <Widget>[
-                        Text(emp.label, style: const TextStyle(fontWeight: FontWeight.w700)),
+                        Text(
+                          emp.label,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(fontWeight: FontWeight.w700),
+                        ),
                         Directionality(
                           textDirection: TextDirection.ltr,
                           child: Text(
@@ -106,7 +111,7 @@ class _DesktopStaffTabState extends ConsumerState<DesktopStaffTab> {
                       child: Text(
                         _roleLabel(emp.role),
                         style: TextStyle(
-                          fontSize: 11,
+                          fontSize: 12,
                           fontWeight: FontWeight.w700,
                           color: emp.role == 'admin' ? tokens.purple : tokens.info,
                         ),

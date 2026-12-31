@@ -131,7 +131,7 @@ class _DesktopReportsTabState extends ConsumerState<DesktopReportsTab> {
                 child: Text(
                   '${res.elapsedMs} ms',
                   style: AppTypography.tabular(
-                    TextStyle(fontSize: 11, color: tokens.textMuted),
+                    TextStyle(fontSize: 12, color: tokens.textMuted),
                   ),
                 ),
               ),
@@ -162,7 +162,7 @@ class _DesktopReportsTabState extends ConsumerState<DesktopReportsTab> {
             child: state.isLoading || res == null
                 ? const Center(child: CircularProgressIndicator())
                 : DesktopDataGrid(
-                    minWidth: 740,
+                    minWidth: 840,
                     columns: const <DesktopGridColumn>[
                       DesktopGridColumn(label: 'التاريخ', fixedWidth: 130),
                       DesktopGridColumn(label: 'القسم', fixedWidth: 80),
@@ -299,7 +299,7 @@ class _ReportKpi extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Container(
-    width: 150,
+    width: 142,
     padding: const EdgeInsetsDirectional.symmetric(horizontal: 10, vertical: 8),
     decoration: BoxDecoration(color: bg, borderRadius: BorderRadius.circular(10)),
     child: Column(
