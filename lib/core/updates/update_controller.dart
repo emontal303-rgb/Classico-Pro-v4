@@ -54,6 +54,13 @@ final Provider<UpdateService> updateServiceProvider = Provider<UpdateService>(
       },
       preUpdateSnapshot: (String reason) async {
         final AppDatabase db = ref.read(appDatabaseProvider);
+        // Flush SQLite WAL frames into the main DB file so every running
+        // session and open lounge invoice is 100% durable before restart.
+        try {
+          await db.customStatement('PRAGMA wal_checkpoint(FULL);');
+        } on Object {
+          // Best-effort checkpoint; snapshot export below still reads WAL.
+        }
         final Directory support = await getApplicationSupportDirectory();
         final BackupEngine engine = BackupEngine(
           db: db,
@@ -246,10 +253,18 @@ class UpdateController extends Notifier<UpdateState> {
           );
       if (!ref.mounted) return outcome;
       if (outcome == UpdateInstallOutcome.deferredActiveSessions) {
+        int liveCount = state.activeSessionsCount;
+        try {
+          liveCount = await ref.read(updateServiceProvider).activeSessionsCounter();
+        } on Object {
+          // Keep previously cached count if query fails.
+        }
+        if (!ref.mounted) return outcome;
         state = state.copyWith(
           phase: UpdatePhase.deferred,
+          activeSessionsCount: liveCount,
           statusMessage:
-              'توجد جلسات نشطة حالياً — تم تأجيل التثبيت لحين انتهاء الوردية.',
+              'يوجد $liveCount جلسة/فاتورة مفتوحة — جاهز للحفظ التلقائي والتثبيت.',
         );
       } else if (outcome == UpdateInstallOutcome.launched) {
         state = state.copyWith(

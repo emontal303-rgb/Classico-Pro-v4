@@ -145,14 +145,14 @@ class _DesktopRoomOrdersCornerState extends State<DesktopRoomOrdersCorner> {
             ),
             child: widget.orders.isEmpty
                 ? Center(
-                    child: Padding(
-                      padding: const EdgeInsetsDirectional.all(16),
+                    child: SingleChildScrollView(
+                      padding: const EdgeInsetsDirectional.all(12),
                       child: Column(
                         mainAxisSize: MainAxisSize.min,
                         children: <Widget>[
                           Container(
-                            width: 52,
-                            height: 52,
+                            width: 44,
+                            height: 44,
                             decoration: BoxDecoration(
                               color: tokens.accentSoft,
                               shape: BoxShape.circle,
@@ -160,14 +160,14 @@ class _DesktopRoomOrdersCornerState extends State<DesktopRoomOrdersCorner> {
                             child: Center(
                               child: AppIcons.build(
                                 AppIcons.shoppingCart,
-                                size: 24,
+                                size: 22,
                                 color: tokens.isDark
                                     ? tokens.accent
                                     : tokens.accentStrong,
                               ),
                             ),
                           ),
-                          const SizedBox(height: 10),
+                          const SizedBox(height: 8),
                           Text(
                             widget.running
                                 ? 'لا توجد طلبات مضافة'

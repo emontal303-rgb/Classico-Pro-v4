@@ -56,7 +56,7 @@ class _DesktopGamepadViewState extends ConsumerState<DesktopGamepadView> {
         ref.watch(activeStaffSessionProvider)?.businessName ?? 'Classico Pro';
 
     return SingleChildScrollView(
-      padding: const EdgeInsetsDirectional.all(16),
+      padding: const EdgeInsetsDirectional.fromSTEB(10, 8, 10, 10),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: <Widget>[
@@ -183,7 +183,7 @@ class _DesktopGamepadViewState extends ConsumerState<DesktopGamepadView> {
               Expanded(
                 flex: 3,
                 child: Container(
-                  padding: const EdgeInsetsDirectional.all(14),
+                  padding: const EdgeInsetsDirectional.all(12),
                   decoration: BoxDecoration(
                     color: t.surface,
                     borderRadius: BorderRadius.circular(10),
@@ -193,9 +193,9 @@ class _DesktopGamepadViewState extends ConsumerState<DesktopGamepadView> {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: <Widget>[
                       Text('المعاينة الحية لذراع التحكم (DualSense)', style: Theme.of(context).textTheme.titleSmall),
-                      const SizedBox(height: 12),
+                      const SizedBox(height: 8),
                       DesktopDualSenseVisualizer(state: g),
-                      const SizedBox(height: 14),
+                      const SizedBox(height: 10),
                       Directionality(
                         textDirection: TextDirection.ltr,
                         child: Row(
@@ -206,7 +206,7 @@ class _DesktopGamepadViewState extends ConsumerState<DesktopGamepadView> {
                           ],
                         ),
                       ),
-                      const SizedBox(height: 16),
+                      const SizedBox(height: 12),
                       Text('فحص الاهتزاز (Rumble — XInput)', style: Theme.of(context).textTheme.titleSmall),
                       Row(
                         children: <Widget>[
@@ -288,6 +288,40 @@ class _DesktopGamepadViewState extends ConsumerState<DesktopGamepadView> {
                             health: g.rightHealth,
                           ),
                         ],
+                      ),
+                      const SizedBox(height: 12),
+                      Divider(color: t.borderSubtle, height: 1),
+                      const SizedBox(height: 10),
+                      Row(
+                        children: <Widget>[
+                          AppIcons.build(
+                            AppIcons.lightning,
+                            size: 16,
+                            color: g.battery.isAvailable ? t.success : t.textMuted,
+                          ),
+                          const SizedBox(width: 6),
+                          Expanded(
+                            child: Text(
+                              'حالة البطارية الحقيقية (XInput): ${g.battery.levelLabel}',
+                              style: TextStyle(
+                                fontSize: 12,
+                                fontWeight: FontWeight.w700,
+                                color: g.battery.isAvailable ? t.textPrimary : t.textSecondary,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 4),
+                      Text(
+                        'لا يدعم Windows/XInput قراءة الجهد أو صحة الخلايا أو تصفير شريحة البطارية؛ '
+                        'يتم عرض مستوى الشحن الحقيقي فقط دون أرقام محاكاة.',
+                        style: TextStyle(fontSize: 11.5, color: t.textMuted),
+                      ),
+                      const SizedBox(height: 8),
+                      Text(
+                        'شهادة الفحص (PNG / PDF): تظهر تلقائياً بعد إتمام الفحص الإرشادي (14 خطوة).',
+                        style: TextStyle(fontSize: 11.5, color: t.textSecondary),
                       ),
                     ],
                   ),

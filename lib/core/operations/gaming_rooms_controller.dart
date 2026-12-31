@@ -1,12 +1,14 @@
 import 'package:classico_pro/core/accounting/accounting_exception.dart';
 import 'package:classico_pro/core/database/app_database.dart';
 import 'package:classico_pro/core/database/app_database_provider.dart';
+import 'package:classico_pro/core/inventory/stock_check_service.dart';
 import 'package:classico_pro/core/operations/gaming_rooms_models.dart';
 import 'package:classico_pro/core/operations/gaming_rooms_mutations.dart';
 import 'package:classico_pro/core/operations/operations_providers.dart';
 import 'package:classico_pro/core/security/access_control_service.dart';
 import 'package:classico_pro/core/security/staff_session.dart';
 import 'package:classico_pro/core/transfers/transfer_models.dart';
+import 'package:classico_pro/core/ui_services/toast_service.dart';
 import 'package:drift/drift.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:uuid/uuid.dart';
@@ -243,6 +245,12 @@ class GamingRoomsController extends Notifier<GamingRoomsState> {
   }) async {
     final StaffSession? staff = _staff;
     if (staff == null) return;
+    final StockWarningReport warning = await StockCheckService.checkOrderItem(
+      db: _db,
+      tenantId: staff.tenantId,
+      menuItem: menuItem,
+      qty: qty,
+    );
     await GamingRoomsMutations.addOrder(
       db: _db,
       uuid: _uuid,
@@ -251,6 +259,12 @@ class GamingRoomsController extends Notifier<GamingRoomsState> {
       menuItem: menuItem,
       qty: qty,
     );
+    if (warning.hasWarning && ref.mounted) {
+      ref.read(toastProvider.notifier).warning(
+        warning.toArabicMessage(),
+        title: 'تنبيه مخزون',
+      );
+    }
     await refresh();
   }
 

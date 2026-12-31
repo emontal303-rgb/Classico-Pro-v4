@@ -1,15 +1,20 @@
+import 'dart:convert';
 import 'dart:io';
 import 'dart:isolate';
 
+import 'package:classico_pro/core/config/app_config.dart';
 import 'package:classico_pro/core/database/app_database.dart';
 import 'package:classico_pro/core/database/app_database_provider.dart';
 import 'package:classico_pro/core/operations/auth_controller.dart';
 import 'package:classico_pro/core/operations/gaming_rooms_controller.dart';
 import 'package:classico_pro/core/operations/operations_providers.dart';
+import 'package:classico_pro/core/security/device_session_auth_service.dart';
 import 'package:classico_pro/core/security/staff_session.dart';
 import 'package:crypto/crypto.dart';
 import 'package:drift/drift.dart';
+import 'package:file_selector/file_selector.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:http/http.dart' as http;
 import 'package:image/image.dart' as img;
 import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
@@ -130,7 +135,97 @@ class IdentityPricingController extends Notifier<IdentityPricingState> {
     );
     await refresh();
     await ref.read(authProvider.notifier).hydrate();
+    await _pushBusinessNameRemote(session.tenantId, clean);
     return null;
+  }
+
+  /// Best-effort sync of business name to Supabase `tenants` so linked devices
+  /// receive the updated header/invoice name. Local save always succeeds offline.
+  Future<void> _pushBusinessNameRemote(String tenantId, String name) async {
+    if (!AppConfig.isCloudConfigured) return;
+    try {
+      final DeviceSessionToken? token = await ref
+          .read(deviceSessionAuthProvider)
+          .readCachedSession();
+      if (token == null || token.accessToken.isEmpty) return;
+      final Uri uri = Uri.parse(
+        '${AppConfig.supabaseUrl}/rest/v1/tenants?id=eq.$tenantId',
+      );
+      await http
+          .patch(
+            uri,
+            headers: <String, String>{
+              'apikey': AppConfig.supabaseAnonKey,
+              'Authorization': 'Bearer ${token.accessToken}',
+              'Content-Type': 'application/json',
+              'Prefer': 'return=minimal',
+            },
+            body: jsonEncode(<String, Object?>{'business_name': name}),
+          )
+          .timeout(const Duration(seconds: 8));
+    } on Object {
+      // Offline or subordinate device; local update remains authoritative.
+    }
+  }
+
+  /// Opens the native file picker on Windows/Android and imports the chosen logo.
+  Future<String?> pickAndImportLogo() async {
+    final StaffSession? session = _staff;
+    if (session == null || !session.isAdmin) {
+      return 'تغيير الشعار متاح للمدير فقط.';
+    }
+    try {
+      const XTypeGroup group = XTypeGroup(
+        label: 'Images',
+        extensions: <String>['png', 'jpg', 'jpeg', 'webp'],
+      );
+      final XFile? picked = await openFile(acceptedTypeGroups: <XTypeGroup>[group]);
+      if (picked == null) return null; // User cancelled.
+      return await importLogoFromPath(picked.path);
+    } on Exception catch (e) {
+      return 'تعذر فتح متصفح الملفات: $e';
+    }
+  }
+
+  /// Removes any custom brand logo and reverts app + printed receipts to the
+  /// bundled default logo (`BrandAssets.appIconPath`).
+  Future<String?> resetLogoToDefault() async {
+    final StaffSession? session = _staff;
+    if (session == null || !session.isAdmin) {
+      return 'إعادة ضبط الشعار متاحة للمدير فقط.';
+    }
+    try {
+      final String? oldPath = state.logoPath;
+      if (oldPath != null && oldPath.isNotEmpty) {
+        final File oldFile = File(oldPath);
+        if (oldFile.existsSync()) await oldFile.delete();
+      }
+      await (_db.update(_db.tenants)
+            ..where(($TenantsTable t) => t.id.equals(session.tenantId)))
+          .write(
+        TenantsCompanion(
+          logoObjectKey: const Value<String?>(null),
+          logoContentHash: const Value<String?>(null),
+          updatedAt: Value<DateTime>(DateTime.now().toUtc()),
+        ),
+      );
+      await _db.accountingDao.insertAuditLog(
+        AuditLogsCompanion.insert(
+          id: _uuid.v4(),
+          tenantId: session.tenantId,
+          actorUserId: Value<String?>(session.userId),
+          action: 'identity_logo_reset',
+          entityType: 'tenants',
+          summary: const Value<String>('إعادة تعيين الشعار إلى الشعار الافتراضي'),
+          createdAt: Value<DateTime>(DateTime.now().toUtc()),
+        ),
+      );
+      state = state.copyWith(clearLogo: true);
+      await refresh();
+      return null;
+    } on Exception catch (e) {
+      return 'تعذر إعادة الشعار الافتراضي: $e';
+    }
   }
 
   /// Resizes logo inside `Isolate.run` (`≤512px`, PNG — honest format since

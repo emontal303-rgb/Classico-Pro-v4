@@ -1,10 +1,14 @@
 import 'package:classico_pro/core/icons/app_icons.dart';
+import 'package:classico_pro/core/security/license_models.dart';
+import 'package:classico_pro/core/security/license_service.dart';
+import 'package:classico_pro/core/security/staff_session.dart';
 import 'package:classico_pro/core/settings/activity_audit_controller.dart';
 import 'package:classico_pro/core/settings/branch_scope_controller.dart';
 import 'package:classico_pro/core/settings/subscription_admin_controller.dart';
 import 'package:classico_pro/core/theme/app_tokens.dart';
 import 'package:classico_pro/core/theme/app_typography.dart';
 import 'package:classico_pro/presentation/mobile/licensing/mobile_license_activation_card.dart';
+import 'package:classico_pro/presentation/mobile/settings/mobile_link_device_sheet.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -160,6 +164,9 @@ class _MobileSubscriptionTabState extends ConsumerState<MobileSubscriptionTab> {
   Widget build(BuildContext context) {
     final AppTokens tokens = AppTokens.of(context);
     final SubscriptionAdminState state = ref.watch(subscriptionAdminProvider);
+    final bool isAdmin = ref.watch(activeStaffSessionProvider)?.isAdmin ?? false;
+    final LicenseState license = ref.watch(licenseProvider);
+    final bool canLink = isAdmin && !license.isLinkedSubordinate;
 
     return ListView(
       padding: const EdgeInsetsDirectional.all(14),
@@ -186,7 +193,7 @@ class _MobileSubscriptionTabState extends ConsumerState<MobileSubscriptionTab> {
                   const SizedBox(width: 8),
                   Expanded(
                     child: Text(
-                      'الأجهزة المرتبطة بالشجرة (${state.linkedDevices.length})',
+                      'ربط الأجهزة والصلاحيات (${state.linkedDevices.length} / ${license.maxDevices})',
                       style: Theme.of(context).textTheme.titleSmall?.copyWith(
                         fontWeight: FontWeight.w800,
                       ),
@@ -201,6 +208,61 @@ class _MobileSubscriptionTabState extends ConsumerState<MobileSubscriptionTab> {
                   ),
                 ],
               ),
+              if (canLink) ...<Widget>[
+                const SizedBox(height: 8),
+                SizedBox(
+                  height: 48,
+                  child: FilledButton.icon(
+                    onPressed: state.linkedDevices.length >= license.maxDevices
+                        ? null
+                        : () => showMobileLinkDeviceSheet(context, ref),
+                    icon: AppIcons.build(AppIcons.add, size: 18, color: tokens.onAccent),
+                    label: const Text('ربط جهاز موظف جديد'),
+                  ),
+                ),
+              ],
+              if (state.outgoingRequests.isNotEmpty) ...<Widget>[
+                const SizedBox(height: 10),
+                Container(
+                  padding: const EdgeInsetsDirectional.all(10),
+                  decoration: BoxDecoration(
+                    color: tokens.warningSoft,
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: <Widget>[
+                      Text(
+                        'طلبات بانتظار الموافقة (${state.outgoingRequests.length})',
+                        style: TextStyle(
+                          fontSize: 12.5,
+                          fontWeight: FontWeight.w800,
+                          color: tokens.warning,
+                        ),
+                      ),
+                      for (final OutgoingLinkRequest r in state.outgoingRequests)
+                        Row(
+                          children: <Widget>[
+                            Expanded(
+                              child: Text(
+                                '${r.employeeName} — ${r.targetSerial}',
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: const TextStyle(fontSize: 12),
+                              ),
+                            ),
+                            TextButton(
+                              onPressed: () => ref
+                                  .read(subscriptionAdminProvider.notifier)
+                                  .cancelOutgoingRequest(r.id),
+                              child: Text('إلغاء', style: TextStyle(color: tokens.danger)),
+                            ),
+                          ],
+                        ),
+                    ],
+                  ),
+                ),
+              ],
               if (state.linkedDevices.isEmpty)
                 Padding(
                   padding: const EdgeInsetsDirectional.symmetric(vertical: 8),

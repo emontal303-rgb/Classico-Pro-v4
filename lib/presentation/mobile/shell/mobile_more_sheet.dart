@@ -4,6 +4,7 @@ import 'package:classico_pro/app/app_providers.dart';
 import 'package:classico_pro/app/app_routes.dart';
 import 'package:classico_pro/core/icons/app_icons.dart';
 import 'package:classico_pro/core/security/access_control_service.dart';
+import 'package:classico_pro/core/security/staff_session.dart';
 import 'package:classico_pro/core/theme/app_tokens.dart';
 import 'package:classico_pro/core/theme/app_typography.dart';
 import 'package:classico_pro/core/ui_services/connectivity_service.dart';
@@ -74,10 +75,19 @@ class MobileMoreSheet extends ConsumerWidget {
             const SizedBox(height: 12),
             for (final AppDestination d in AppRoutes.mobileSecondary)
               if (d.section != AppSection.gamepad &&
-                  (d.section == AppSection.settings ||
-                      !ref
-                          .watch(hiddenSystemPagesProvider)
-                          .contains(d.section.name)))
+                  ((d.section == AppSection.settings &&
+                          (ref.watch(activeStaffSessionProvider) == null ||
+                              ref.watch(activeStaffSessionProvider)!.isAdmin ||
+                              ref.watch(accessControlProvider).canView('settings'))) ||
+                      (d.section != AppSection.settings &&
+                          !ref
+                              .watch(hiddenSystemPagesProvider)
+                              .contains(d.section.name) &&
+                          (ref.watch(activeStaffSessionProvider) == null ||
+                              ref.watch(activeStaffSessionProvider)!.isAdmin ||
+                              ref
+                                  .watch(accessControlProvider)
+                                  .canView(d.section.name)))))
                 Padding(
                   padding: const EdgeInsetsDirectional.only(bottom: 8),
                   child: _SecondaryRouteTile(

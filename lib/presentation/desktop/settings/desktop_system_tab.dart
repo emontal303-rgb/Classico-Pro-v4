@@ -8,7 +8,6 @@ import 'package:classico_pro/core/theme/app_typography.dart';
 import 'package:classico_pro/core/ui_services/toast_service.dart';
 import 'package:classico_pro/presentation/desktop/settings/desktop_backups_panel.dart';
 import 'package:classico_pro/presentation/desktop/settings/desktop_identity_card.dart';
-import 'package:classico_pro/presentation/desktop/settings/desktop_import_backup_button.dart';
 import 'package:classico_pro/presentation/desktop/settings/desktop_page_visibility_card.dart';
 import 'package:classico_pro/presentation/desktop/updates/desktop_update_banner.dart';
 import 'package:flutter/material.dart';
@@ -103,68 +102,7 @@ class _DesktopSystemTabState extends ConsumerState<DesktopSystemTab> {
           ),
         ),
         const SizedBox(height: 12),
-        // 4. Backup & Recovery (.cbk.gz GFS)
-        _SectionCard(
-          title: 'النسخ الاحتياطي المضغوط (.cbk.gz) والاستعادة',
-          icon: AppIcons.hardDrive,
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: <Widget>[
-              Wrap(
-                spacing: 8,
-                runSpacing: 8,
-                children: <Widget>[
-                  FilledButton.icon(
-                    onPressed: state.isBusy || readOnly
-                        ? null
-                        : () => ref
-                              .read(systemAdminProvider.notifier)
-                              .createLocalBackupNow(),
-                    icon: AppIcons.build(AppIcons.download, size: 16, color: tokens.onAccent),
-                    label: const Text('حفظ نسخة احتياطية الآن (.cbk.gz)'),
-                  ),
-                  DesktopImportBackupButton(enabled: canWrite && !state.isBusy),
-                ],
-              ),
-              const SizedBox(height: 10),
-              if (state.backupCandidates.isEmpty)
-                Text(
-                  'لا توجد نسخ محلية بعد.',
-                  style: Theme.of(context).textTheme.bodySmall,
-                )
-              else
-                for (final c in state.backupCandidates.take(6))
-                  Container(
-                    margin: const EdgeInsetsDirectional.only(bottom: 6),
-                    padding: const EdgeInsetsDirectional.symmetric(horizontal: 10, vertical: 8),
-                    decoration: BoxDecoration(
-                      color: tokens.surfaceElevated,
-                      borderRadius: BorderRadius.circular(8),
-                      border: Border.all(color: tokens.borderSubtle),
-                    ),
-                    child: Row(
-                      children: <Widget>[
-                        AppIcons.build(AppIcons.database, size: 16, color: tokens.info),
-                        const SizedBox(width: 8),
-                        Expanded(
-                          child: Text(
-                            '${c.manifest.tier.name} · ${c.manifest.createdAtUtc.toLocal().toString().substring(0, 16)} · ${c.manifest.operationalRecordCount} سجل',
-                            style: AppTypography.tabular(const TextStyle(fontSize: 12)),
-                          ),
-                        ),
-                        OutlinedButton(
-                          onPressed: canWrite && !state.isBusy
-                              ? () => _confirmRestore(c)
-                              : null,
-                          child: const Text('استعادة'),
-                        ),
-                      ],
-                    ),
-                  ),
-            ],
-          ),
-        ),
-        const SizedBox(height: 12),
+        // 4. Unified Local (right) & Cloud (left) Backup & Recovery Center
         DesktopBackupsPanel(canWrite: canWrite),
         const SizedBox(height: 12),
         const DesktopUpdateCard(),
@@ -209,34 +147,6 @@ class _DesktopSystemTabState extends ConsumerState<DesktopSystemTab> {
         ),
       ],
     );
-  }
-
-  Future<void> _confirmRestore(SystemBackupCandidateVm candidate) async {
-    final bool? ok = await showDialog<bool>(
-      context: context,
-      builder: (BuildContext ctx) => AlertDialog(
-        title: const Text('تأكيد استعادة النسخة'),
-        content: Text(
-          'سيتم أخذ لقطة تراجع تلقائياً ثم استعادة ${candidate.manifest.operationalRecordCount} سجل تشغيلي.',
-        ),
-        actions: <Widget>[
-          TextButton(
-            onPressed: () => Navigator.of(ctx).pop(false),
-            child: const Text('إلغاء'),
-          ),
-          FilledButton(
-            onPressed: () => Navigator.of(ctx).pop(true),
-            child: const Text('استعادة الآن'),
-          ),
-        ],
-      ),
-    );
-    if (ok != true) return;
-    final String? err = await ref
-        .read(systemAdminProvider.notifier)
-        .restoreFromFile(candidate.file);
-    if (!mounted) return;
-    if (err != null) ref.read(toastProvider.notifier).error(err);
   }
 
   Future<void> _startThreeStepReset() async {

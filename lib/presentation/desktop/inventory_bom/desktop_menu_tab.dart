@@ -1,7 +1,6 @@
 import 'dart:async';
 
 import 'package:classico_pro/core/accounting/money.dart';
-import 'package:classico_pro/core/accounting/money_input_formatter.dart';
 import 'package:classico_pro/core/catalog/menu_category_catalog.dart';
 import 'package:classico_pro/core/database/app_database.dart';
 import 'package:classico_pro/core/icons/app_icons.dart';
@@ -9,13 +8,14 @@ import 'package:classico_pro/core/operations/inventory_bom_controller.dart';
 import 'package:classico_pro/core/theme/app_tokens.dart';
 import 'package:classico_pro/core/theme/app_typography.dart';
 import 'package:classico_pro/core/ui_services/queued_dialog_service.dart';
-import 'package:classico_pro/core/ui_services/toast_service.dart';
 import 'package:classico_pro/presentation/desktop/common/desktop_data_grid.dart';
+import 'package:classico_pro/presentation/desktop/inventory_bom/desktop_menu_item_dialog.dart';
+import 'package:classico_pro/presentation/desktop/inventory_bom/desktop_recipe_editor_dialog.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-/// Desktop Menu Items tab: instant search, 15 smart category icon mappings,
-/// multi-select checkboxes + bulk soft-delete, add/edit w/ direct stock option.
+/// Desktop Menu Items tab: instant search, smart category icons, direct recipe
+/// editor button per item, multi-select checkboxes + bulk soft-delete.
 class DesktopMenuTab extends ConsumerStatefulWidget {
   const DesktopMenuTab({super.key, required this.state});
   final InventoryBomState state;
@@ -34,152 +34,12 @@ class _DesktopMenuTabState extends ConsumerState<DesktopMenuTab> {
     super.dispose();
   }
 
-  Future<void> _showItemEditor({MenuItemRow? existing}) async {
-    final TextEditingController nameCtrl = TextEditingController(
-      text: existing?.name ?? '',
-    );
-    final TextEditingController priceCtrl = TextEditingController(
-      text: existing == null
-          ? ''
-          : Money.fromPiasters(
-              existing.salePricePiasters,
-            ).formatEgp(withCurrency: false),
-    );
-    String categoryKey = existing?.categoryKey ?? 'auto';
-    bool isDirect = existing?.isDirectStock ?? false;
-    String? directIngId = existing?.directIngredientId;
-
-    await showDialog<void>(
-      context: context,
-      builder: (BuildContext ctx) => StatefulBuilder(
-        builder: (BuildContext _, StateSetter setLocal) => AlertDialog(
-          title: Text(existing == null ? 'إضافة صنف جديد' : 'تعديل صنف'),
-          content: SizedBox(
-            width: 420,
-            child: SingleChildScrollView(
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: <Widget>[
-                  TextField(
-                    controller: nameCtrl,
-                    decoration: const InputDecoration(labelText: 'اسم الصنف'),
-                  ),
-                  const SizedBox(height: 10),
-                  TextField(
-                    controller: priceCtrl,
-                    textDirection: TextDirection.ltr,
-                    keyboardType: const TextInputType.numberWithOptions(decimal: true),
-                    inputFormatters: const <MoneyTextInputFormatter>[
-                      MoneyTextInputFormatter(),
-                    ],
-                    decoration: const InputDecoration(labelText: 'سعر البيع (ج)'),
-                  ),
-                  const SizedBox(height: 12),
-                  Text(
-                    'التصنيف الذكي',
-                    style: Theme.of(ctx).textTheme.labelMedium?.copyWith(
-                      color: AppTokens.of(ctx).textSecondary,
-                      fontWeight: FontWeight.w700,
-                    ),
-                  ),
-                  const SizedBox(height: 6),
-                  DropdownButtonFormField<String>(
-                    isExpanded: true,
-                    initialValue: categoryKey,
-                    menuMaxHeight: 360,
-                    decoration: const InputDecoration(
-                      contentPadding: EdgeInsetsDirectional.symmetric(horizontal: 12, vertical: 8),
-                    ),
-                    items: <DropdownMenuItem<String>>[
-                      DropdownMenuItem<String>(
-                        value: 'auto',
-                        child: _CategoryOptionRow(
-                          icon: AppIcons.palette,
-                          label: 'تلقائي حسب الاسم',
-                          color: AppTokens.of(ctx).isDark ? AppTokens.of(ctx).accent : AppTokens.of(ctx).accentStrong,
-                        ),
-                      ),
-                      ...MenuCategoryCatalog.categories.map(
-                        (MenuCategoryDef c) => DropdownMenuItem<String>(
-                          value: c.key,
-                          child: _CategoryOptionRow(
-                            icon: c.icon,
-                            label: c.label,
-                            color: MenuCategoryCatalog.accentColor(AppTokens.of(ctx), c.key),
-                          ),
-                        ),
-                      ),
-                      DropdownMenuItem<String>(
-                        value: 'other',
-                        child: _CategoryOptionRow(
-                          icon: AppIcons.tag,
-                          label: 'أخرى',
-                          color: AppTokens.of(ctx).textSecondary,
-                        ),
-                      ),
-                    ],
-                    onChanged: (String? v) {
-                      if (v != null) setLocal(() => categoryKey = v);
-                    },
-                  ),
-                  const SizedBox(height: 10),
-                  CheckboxListTile(
-                    value: isDirect,
-                    dense: true,
-                    contentPadding: EdgeInsetsDirectional.zero,
-                    title: const Text('سحب مباشر من خامة (كانز/مياه)'),
-                    onChanged: (bool? v) => setLocal(() => isDirect = v ?? false),
-                  ),
-                  if (isDirect)
-                    DropdownButtonFormField<String?>(
-                      initialValue: directIngId,
-                      decoration: const InputDecoration(labelText: 'الخامة المرتبطة'),
-                      items: widget.state.ingredients
-                          .map(
-                            (RawIngredientRow i) => DropdownMenuItem<String?>(
-                              value: i.id,
-                              child: Text('${i.name} (${i.baseUnit})'),
-                            ),
-                          )
-                          .toList(growable: false),
-                      onChanged: (String? v) => setLocal(() => directIngId = v),
-                    ),
-                ],
-              ),
-            ),
-          ),
-          actions: <Widget>[
-            TextButton(
-              onPressed: () => Navigator.of(ctx).pop(),
-              child: const Text('إلغاء'),
-            ),
-            FilledButton(
-              onPressed: () async {
-                try {
-                  final int price = Money.parseEgp(priceCtrl.text).piasters;
-                  await ref.read(inventoryBomProvider.notifier).saveMenuItem(
-                    existingId: existing?.id,
-                    name: nameCtrl.text,
-                    salePricePiasters: price,
-                    categoryKey: categoryKey,
-                    isDirectStock: isDirect,
-                    directIngredientId: directIngId,
-                  );
-                  if (ctx.mounted) Navigator.of(ctx).pop();
-                } on Exception catch (e) {
-                  ref.read(toastProvider.notifier).error('$e');
-                }
-              },
-              child: const Text('حفظ'),
-            ),
-          ],
-        ),
-      ),
-    );
-    nameCtrl.dispose();
-    priceCtrl.dispose();
-  }
+  Future<void> _openEditor({MenuItemRow? existing}) => showDesktopMenuItemDialog(
+    context: context,
+    ref: ref,
+    state: widget.state,
+    existing: existing,
+  );
 
   Future<void> _bulkDelete() async {
     if (_selectedIds.isEmpty) return;
@@ -190,7 +50,9 @@ class _DesktopMenuTabState extends ConsumerState<DesktopMenuTab> {
       confirmLabel: 'حذف المختار',
     );
     if (!ok || !mounted) return;
-    await ref.read(inventoryBomProvider.notifier).bulkDeleteMenuItems(_selectedIds);
+    await ref
+        .read(inventoryBomProvider.notifier)
+        .bulkDeleteMenuItems(_selectedIds);
     setState(_selectedIds.clear);
   }
 
@@ -203,10 +65,9 @@ class _DesktopMenuTabState extends ConsumerState<DesktopMenuTab> {
           (MenuItemRow m) =>
               q.isEmpty ||
               m.name.toLowerCase().contains(q) ||
-              MenuCategoryCatalog.byKey(m.categoryKey)
-                  .label
-                  .toLowerCase()
-                  .contains(q),
+              MenuCategoryCatalog.byKey(
+                m.categoryKey,
+              ).label.toLowerCase().contains(q),
         )
         .toList(growable: false);
     final bool allSelected =
@@ -219,7 +80,7 @@ class _DesktopMenuTabState extends ConsumerState<DesktopMenuTab> {
         Row(
           children: <Widget>[
             SizedBox(
-              width: 280,
+              width: 300,
               child: TextField(
                 controller: _searchCtrl,
                 onChanged: (_) => setState(() {}),
@@ -248,8 +109,12 @@ class _DesktopMenuTabState extends ConsumerState<DesktopMenuTab> {
               const SizedBox(width: 8),
             ],
             FilledButton.icon(
-              onPressed: () => unawaited(_showItemEditor()),
-              icon: AppIcons.build(AppIcons.add, size: 16, color: tokens.onAccent),
+              onPressed: () => unawaited(_openEditor()),
+              icon: AppIcons.build(
+                AppIcons.add,
+                size: 16,
+                color: tokens.onAccent,
+              ),
               label: const Text('إضافة صنف'),
             ),
           ],
@@ -281,12 +146,14 @@ class _DesktopMenuTabState extends ConsumerState<DesktopMenuTab> {
                   DesktopGridColumn(label: 'الفئة', flex: 2),
                   DesktopGridColumn(label: 'سعر البيع', flex: 1),
                   DesktopGridColumn(label: 'التكلفة / الهامش', flex: 2),
-                  DesktopGridColumn(label: '', fixedWidth: 54),
+                  DesktopGridColumn(label: 'الوصفة', fixedWidth: 146),
+                  DesktopGridColumn(label: '', fixedWidth: 50),
                 ],
                 rows: filtered
                     .map((MenuItemRow m) {
-                      final MenuCategoryDef cat =
-                          MenuCategoryCatalog.byKey(m.categoryKey);
+                      final MenuCategoryDef cat = MenuCategoryCatalog.byKey(
+                        m.categoryKey,
+                      );
                       final Color catColor = MenuCategoryCatalog.accentColor(
                         tokens,
                         m.categoryKey,
@@ -296,6 +163,8 @@ class _DesktopMenuTabState extends ConsumerState<DesktopMenuTab> {
                       final String marginPct = m.salePricePiasters > 0
                           ? '${((margin / m.salePricePiasters) * 100).round()}%'
                           : '—';
+                      final int lineCount =
+                          widget.state.recipesByMenuItem[m.id]?.length ?? 0;
                       return DesktopGridRow(
                         key: ValueKey<String>(m.id),
                         selected: _selectedIds.contains(m.id),
@@ -321,7 +190,9 @@ class _DesktopMenuTabState extends ConsumerState<DesktopMenuTab> {
                                   m.name,
                                   maxLines: 1,
                                   overflow: TextOverflow.ellipsis,
-                                  style: const TextStyle(fontWeight: FontWeight.w700),
+                                  style: const TextStyle(
+                                    fontWeight: FontWeight.w700,
+                                  ),
                                 ),
                               ),
                             ],
@@ -350,12 +221,80 @@ class _DesktopMenuTabState extends ConsumerState<DesktopMenuTab> {
                                     ),
                                   ),
                                 )
-                              : const Text('بدون وصفة'),
+                              : const Text('—'),
+                          m.isDirectStock
+                              ? Container(
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 8,
+                                    vertical: 4,
+                                  ),
+                                  decoration: BoxDecoration(
+                                    color: tokens.infoSoft,
+                                    borderRadius: BorderRadius.circular(8),
+                                  ),
+                                  child: Row(
+                                    mainAxisSize: MainAxisSize.min,
+                                    children: <Widget>[
+                                      AppIcons.build(
+                                        AppIcons.packageBox,
+                                        size: 13,
+                                        color: tokens.info,
+                                      ),
+                                      const SizedBox(width: 4),
+                                      Text(
+                                        'سحب مباشر',
+                                        style: TextStyle(
+                                          fontSize: 11,
+                                          fontWeight: FontWeight.w700,
+                                          color: tokens.info,
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                )
+                              : OutlinedButton.icon(
+                                  style: OutlinedButton.styleFrom(
+                                    visualDensity: VisualDensity.compact,
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 10,
+                                      vertical: 4,
+                                    ),
+                                    side: BorderSide(
+                                      color: lineCount > 0
+                                          ? tokens.accent.withValues(alpha: 0.5)
+                                          : tokens.borderSubtle,
+                                    ),
+                                  ),
+                                  onPressed: () => unawaited(
+                                    showDesktopRecipeEditorDialog(
+                                      context,
+                                      ref,
+                                      m,
+                                    ),
+                                  ),
+                                  icon: AppIcons.build(
+                                    AppIcons.flask,
+                                    size: 13,
+                                    color: lineCount > 0
+                                        ? tokens.accent
+                                        : tokens.textSecondary,
+                                  ),
+                                  label: Text(
+                                    lineCount > 0
+                                        ? '$lineCount مكوّنات'
+                                        : 'إعداد وصفة',
+                                    style: TextStyle(
+                                      fontSize: 11.5,
+                                      fontWeight: lineCount > 0
+                                          ? FontWeight.w700
+                                          : FontWeight.w500,
+                                    ),
+                                  ),
+                                ),
                           IconButton(
                             tooltip: 'تعديل',
                             visualDensity: VisualDensity.compact,
-                            onPressed: () =>
-                                unawaited(_showItemEditor(existing: m)),
+                            onPressed: () => unawaited(_openEditor(existing: m)),
                             icon: AppIcons.build(
                               AppIcons.edit,
                               size: 16,
@@ -374,24 +313,4 @@ class _DesktopMenuTabState extends ConsumerState<DesktopMenuTab> {
       ],
     );
   }
-}
-
-class _CategoryOptionRow extends StatelessWidget {
-  const _CategoryOptionRow({required this.icon, required this.label, required this.color});
-  final AppIcon icon;
-  final String label;
-  final Color color;
-  @override
-  Widget build(BuildContext context) => Row(
-    children: <Widget>[
-      Container(
-        width: 28,
-        height: 28,
-        decoration: BoxDecoration(color: color.withValues(alpha: 0.16), borderRadius: BorderRadius.circular(8)),
-        child: Center(child: AppIcons.build(icon, size: 16, color: color)),
-      ),
-      const SizedBox(width: 10),
-      Expanded(child: Text(label, maxLines: 1, overflow: TextOverflow.ellipsis)),
-    ],
-  );
 }

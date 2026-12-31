@@ -3,6 +3,9 @@ import 'package:classico_pro/core/accounting/scaled_qty.dart';
 import 'package:classico_pro/core/catalog/menu_category_catalog.dart';
 import 'package:classico_pro/core/database/app_database.dart';
 import 'package:classico_pro/core/database/app_database_provider.dart';
+import 'package:classico_pro/core/inventory/display_unit_store.dart';
+import 'package:classico_pro/core/inventory/unit_catalog.dart';
+import 'package:classico_pro/core/operations/inventory_bom_loader.dart';
 import 'package:classico_pro/core/operations/inventory_bom_models.dart';
 import 'package:classico_pro/core/operations/operations_providers.dart';
 import 'package:classico_pro/core/security/staff_session.dart';
@@ -27,62 +30,14 @@ class InventoryBomController extends Notifier<InventoryBomState> {
     if (staff == null) return;
     state = state.copyWith(isLoading: true, clearError: true);
     try {
-      final List<MenuItemRow> items =
-          await (_db.select(_db.menuItems)
-                ..where(
-                  ($MenuItemsTable t) =>
-                      t.tenantId.equals(staff.tenantId) &
-                      t.deletedAt.isNull() &
-                      t.isActive.equals(true),
-                )
-                ..orderBy(<OrderingTerm Function($MenuItemsTable)>[
-                  ($MenuItemsTable t) => OrderingTerm.asc(t.name),
-                ]))
-              .get();
-      final List<RawIngredientRow> ings =
-          await (_db.select(_db.rawIngredients)
-                ..where(
-                  ($RawIngredientsTable t) =>
-                      t.tenantId.equals(staff.tenantId) &
-                      t.deletedAt.isNull() &
-                      t.isActive.equals(true),
-                )
-                ..orderBy(<OrderingTerm Function($RawIngredientsTable)>[
-                  ($RawIngredientsTable t) => OrderingTerm.asc(t.name),
-                ]))
-              .get();
-      final List<RawIngredientRow> lowStock = await ref
-          .read(inventoryBomServiceProvider)
-          .listLowStockAlerts(staff.tenantId);
-
-      final Map<String, List<RecipeItemRow>> recipesMap =
-          <String, List<RecipeItemRow>>{};
-      final Map<String, int> costs = <String, int>{};
-      for (final MenuItemRow item in items) {
-        final RecipeRow? recipe = await _db.inventoryDao.getRecipeForMenuItem(
-          staff.tenantId,
-          item.id,
-        );
-        if (recipe != null) {
-          recipesMap[item.id] = await _db.inventoryDao.getRecipeItems(
-            staff.tenantId,
-            recipe.id,
-          );
-        }
-        costs[item.id] = await ref
-            .read(inventoryBomServiceProvider)
-            .calculateMenuItemCostPiasters(staff.tenantId, item.id);
-      }
-
-      if (!ref.mounted) return;
-      state = InventoryBomState(
-        isLoading: false,
-        menuItems: items,
-        ingredients: ings,
-        lowStockIds: lowStock.map((RawIngredientRow r) => r.id).toSet(),
-        unitCostsPiasters: costs,
-        recipesByMenuItem: recipesMap,
+      final InventoryBomState next = await loadInventoryBomState(
+        db: _db,
+        bomService: ref.read(inventoryBomServiceProvider),
+        uuid: _uuid,
+        tenantId: staff.tenantId,
       );
+      if (!ref.mounted) return;
+      state = next;
     } on Exception catch (e) {
       if (ref.mounted) {
         state = state.copyWith(isLoading: false, errorMessage: '$e');
@@ -172,6 +127,7 @@ class InventoryBomController extends Notifier<InventoryBomState> {
     String? existingId,
     required String name,
     required String baseUnit,
+    String? displayUnitKey,
     required int minThresholdScaled,
   }) async {
     final StaffSession staff = _staff!;
@@ -179,15 +135,20 @@ class InventoryBomController extends Notifier<InventoryBomState> {
     if (clean.isEmpty) {
       throw const AccountingException('EMPTY_NAME', 'أدخل اسم الخامة.');
     }
+    final DisplayUnitDef unitDef = UnitCatalog.byKey(
+      displayUnitKey,
+      fallbackBaseUnit: baseUnit,
+    );
     final DateTime nowUtc = DateTime.now().toUtc();
+    final String targetId = existingId ?? _uuid.v4();
     if (existingId == null) {
       await _db.inventoryDao.insertIngredient(
         RawIngredientsCompanion.insert(
-          id: _uuid.v4(),
+          id: targetId,
           tenantId: staff.tenantId,
           branchId: Value<String?>(staff.branchId.isEmpty ? null : staff.branchId),
           name: clean,
-          baseUnit: baseUnit,
+          baseUnit: unitDef.baseUnit,
           minThreshold: Value<int>(minThresholdScaled < 0 ? 0 : minThresholdScaled),
           createdAt: Value<DateTime>(nowUtc),
           updatedAt: Value<DateTime>(nowUtc),
@@ -206,6 +167,7 @@ class InventoryBomController extends Notifier<InventoryBomState> {
             ),
           );
     }
+    await DisplayUnitStore.save(_db, staff.tenantId, targetId, unitDef.key);
     await refresh();
   }
 
@@ -219,16 +181,26 @@ class InventoryBomController extends Notifier<InventoryBomState> {
     String notes = '',
   }) async {
     final StaffSession staff = _staff!;
+    final RawIngredientRow? ing = state.findIngredient(ingredientId);
+    final bool packOnWeightOrVol =
+        ing != null &&
+        ing.baseUnit != 'pcs' &&
+        packSize != null &&
+        packSize > 0 &&
+        inputUnit == ing.baseUnit;
+    final ScaledQty effectiveQty = packOnWeightOrVol
+        ? ScaledQty.fromScaled(inputQty.scaled * packSize)
+        : inputQty;
     await ref.read(inventoryBomServiceProvider).purchaseIngredient(
       tenantId: staff.tenantId,
       branchId: staff.branchId.isEmpty ? null : staff.branchId,
       rawIngredientId: ingredientId,
-      inputQty: inputQty,
+      inputQty: effectiveQty,
       inputUnit: inputUnit,
       totalCostPiasters: totalCostPiasters,
       processedByUserId: staff.userId,
       paymentMethod: paymentMethod,
-      packSize: packSize,
+      packSize: packOnWeightOrVol ? null : packSize,
       notes: notes,
     );
     await refresh();

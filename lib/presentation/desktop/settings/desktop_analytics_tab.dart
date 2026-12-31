@@ -5,6 +5,7 @@ import 'package:classico_pro/core/settings/branch_scope_controller.dart';
 import 'package:classico_pro/core/theme/app_tokens.dart';
 import 'package:classico_pro/core/theme/app_typography.dart';
 import 'package:classico_pro/presentation/desktop/settings/desktop_bi_chart_cards.dart';
+import 'package:classico_pro/presentation/desktop/settings/desktop_bi_extra_charts.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -113,7 +114,27 @@ class _DesktopAnalyticsTabState extends ConsumerState<DesktopAnalyticsTab> {
                   children: <Widget>[
                     Expanded(
                       child: BiChartCard(
-                        title: '2. أكثر الساعات ازدحاماً (24 ساعة)',
+                        title: '2. أكثر الساعات ازدحاماً (توقيت 12 ساعة)',
+                        trailing: snap.peakHourLabel == null
+                            ? null
+                            : Container(
+                                padding: const EdgeInsetsDirectional.symmetric(
+                                  horizontal: 8,
+                                  vertical: 3,
+                                ),
+                                decoration: BoxDecoration(
+                                  color: tokens.info.withValues(alpha: 0.14),
+                                  borderRadius: BorderRadius.circular(99),
+                                ),
+                                child: Text(
+                                  'الذروة: ${snap.peakHourLabel}',
+                                  style: TextStyle(
+                                    fontSize: 11.5,
+                                    fontWeight: FontWeight.w800,
+                                    color: tokens.info,
+                                  ),
+                                ),
+                              ),
                         child: BiAreaChart(
                           items: snap.peakHours,
                           primaryColor: tokens.info,
@@ -251,6 +272,7 @@ class _DesktopAnalyticsTabState extends ConsumerState<DesktopAnalyticsTab> {
                     ),
                   ],
                 ),
+                DesktopBiExtraCharts(snap: snap),
               ],
             ),
           ),

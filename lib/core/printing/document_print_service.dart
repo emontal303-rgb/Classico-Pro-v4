@@ -1,11 +1,14 @@
+import 'dart:io';
 import 'dart:typed_data';
 
+import 'package:classico_pro/core/icons/brand_assets.dart';
 import 'package:classico_pro/core/printing/bw_pdf_builder.dart';
 import 'package:classico_pro/core/printing/pdf_font_loader.dart';
 import 'package:classico_pro/core/printing/print_models.dart';
 import 'package:classico_pro/core/printing/report_excel_builder.dart';
 import 'package:classico_pro/core/printing/report_pdf_builder.dart';
 import 'package:classico_pro/core/printing/thermal_rasterizer.dart';
+import 'package:flutter/services.dart' show rootBundle;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:pdf/pdf.dart';
 import 'package:pdf/widgets.dart' as pw;
@@ -87,11 +90,53 @@ class DocumentPrintService {
     );
   }
 
+  /// Resolves the active brand logo bytes: custom PNG file if present,
+  /// otherwise the bundled default app icon (`BrandAssets.appIconPath`).
+  static Future<Uint8List?> resolveLogoBytes({String? customLogoPath}) async {
+    if (customLogoPath != null && customLogoPath.trim().isNotEmpty) {
+      final File file = File(customLogoPath.trim());
+      if (file.existsSync()) {
+        try {
+          return await file.readAsBytes();
+        } on Object {
+          // Fall through to bundled default icon.
+        }
+      }
+    }
+    try {
+      final ByteData data = await rootBundle.load(BrandAssets.appIconPath);
+      return data.buffer.asUint8List();
+    } on Object {
+      return null;
+    }
+  }
+
   Future<bool> printReceipt(
     ReceiptDocument doc, {
     ThermalPaperSize paperSize = ThermalPaperSize.mm80,
+    String? customLogoPath,
   }) async {
-    final Uint8List bytes = await buildReceiptPdf(doc, paperSize: paperSize);
+    final Uint8List? effectiveLogo =
+        doc.logoBytes ?? await resolveLogoBytes(customLogoPath: customLogoPath);
+    final ReceiptDocument withLogo = effectiveLogo == doc.logoBytes
+        ? doc
+        : ReceiptDocument(
+            businessName: doc.businessName,
+            title: doc.title,
+            referenceCode: doc.referenceCode,
+            issuedAtLocal: doc.issuedAtLocal,
+            cashierName: doc.cashierName,
+            timeDetailLabel: doc.timeDetailLabel,
+            timeCostPiasters: doc.timeCostPiasters,
+            lines: doc.lines,
+            subtotalPiasters: doc.subtotalPiasters,
+            totalPiasters: doc.totalPiasters,
+            paymentMethodLabel: doc.paymentMethodLabel,
+            customerName: doc.customerName,
+            footerNote: doc.footerNote,
+            logoBytes: effectiveLogo,
+          );
+    final Uint8List bytes = await buildReceiptPdf(withLogo, paperSize: paperSize);
     return Printing.layoutPdf(
       name: 'receipt_${doc.referenceCode}.pdf',
       format: PdfPageFormat(

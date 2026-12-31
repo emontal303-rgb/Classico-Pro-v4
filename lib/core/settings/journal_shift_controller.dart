@@ -118,24 +118,32 @@ class JournalShiftController extends Notifier<ShiftJournalState> {
         await _writeShiftStart(shiftStartUtc);
       }
 
-      final int runningDevices =
-          (await (_db.select(_db.sessions)..where(
-                    ($SessionsTable t) =>
-                        t.tenantId.equals(session.tenantId) &
-                        t.status.equals('running') &
-                        t.deletedAt.isNull(),
-                  ))
-                  .get())
-              .length;
-      final int openLounge =
-          (await (_db.select(_db.loungeInvoices)..where(
-                    ($LoungeInvoicesTable t) =>
-                        t.tenantId.equals(session.tenantId) &
-                        t.status.equals('open') &
-                        t.deletedAt.isNull(),
-                  ))
-                  .get())
-              .length;
+      final String branchSql = branchId != null ? ' AND s.branch_id = ?' : '';
+      final QueryRow runRow = await _db
+          .customSelect(
+            'SELECT COUNT(*) AS cnt FROM sessions s '
+            'JOIN gaming_devices d ON d.id = s.device_id AND d.deleted_at IS NULL '
+            "WHERE s.tenant_id = ? AND s.status = 'running' AND s.deleted_at IS NULL$branchSql;",
+            variables: <Variable<Object>>[
+              Variable.withString(session.tenantId),
+              if (branchId != null) Variable.withString(branchId),
+            ],
+          )
+          .getSingle();
+      final int runningDevices = runRow.read<int>('cnt');
+
+      final String invBranchSql = branchId != null ? ' AND branch_id = ?' : '';
+      final QueryRow openRow = await _db
+          .customSelect(
+            'SELECT COUNT(*) AS cnt FROM lounge_invoices '
+            "WHERE tenant_id = ? AND status = 'open' AND deleted_at IS NULL$invBranchSql;",
+            variables: <Variable<Object>>[
+              Variable.withString(session.tenantId),
+              if (branchId != null) Variable.withString(branchId),
+            ],
+          )
+          .getSingle();
+      final int openLounge = openRow.read<int>('cnt');
 
       final List<LedgerAccountRow> accounts = await _db.accountingDao
           .listAccounts(session.tenantId);

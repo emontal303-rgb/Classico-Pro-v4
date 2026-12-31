@@ -10,6 +10,7 @@ import 'package:classico_pro/core/sync/sync_controller.dart';
 import 'package:classico_pro/core/sync/sync_models.dart';
 import 'package:classico_pro/core/theme/app_tokens.dart';
 import 'package:classico_pro/core/ui_services/connectivity_service.dart';
+import 'package:classico_pro/core/ui_services/toast_service.dart';
 import 'package:classico_pro/presentation/mobile/auth/mobile_pin_switch_sheet.dart';
 import 'package:classico_pro/presentation/mobile/shell/mobile_more_sheet.dart';
 import 'package:classico_pro/presentation/mobile/sync/mobile_sync_center_sheet.dart';
@@ -83,7 +84,19 @@ class MobileShell extends ConsumerWidget {
       ConnectionStatusKind.checking => (tokens.textMuted, AppIcons.clock),
     };
 
-    return Scaffold(
+    return PopScope(
+      canPop: false,
+      onPopInvokedWithResult: (bool didPop, Object? _) {
+        if (didPop) return;
+        if (branchIndex != 0) {
+          navigationShell.goBranch(0);
+          return;
+        }
+        ref.read(toastProvider.notifier).info(
+          'أنت في الشاشة الرئيسية — استخدم زر الخروج إن أردت إغلاق التطبيق.',
+        );
+      },
+      child: Scaffold(
       backgroundColor: tokens.canvas,
       appBar: AppBar(
         toolbarHeight: ms.appBarHeight,
@@ -94,9 +107,11 @@ class MobileShell extends ConsumerWidget {
               borderRadius: BorderRadius.circular(8),
               child: Image.asset(
                 BrandAssets.appIconPath,
-                width: 28,
-                height: 28,
-                fit: BoxFit.cover,
+                width: 30,
+                height: 30,
+                fit: BoxFit.contain,
+                filterQuality: FilterQuality.high,
+                isAntiAlias: true,
                 errorBuilder: (BuildContext _, Object _, StackTrace? _) =>
                     AppIcons.build(
                   AppIcons.monitoringActive,
@@ -254,6 +269,7 @@ class MobileShell extends ConsumerWidget {
           ),
         ),
       ),
+    ),
     );
   }
 }

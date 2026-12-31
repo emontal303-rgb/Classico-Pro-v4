@@ -152,15 +152,18 @@ class _DesktopReportsTabState extends ConsumerState<DesktopReportsTab> {
         ),
         const SizedBox(height: 10),
         if (res != null)
-          Wrap(
-            spacing: 8,
-            runSpacing: 8,
+          Row(
             children: <Widget>[
               _ReportKpi('أرباح الأجهزة', res.psRevenuePiasters, tokens.isDark ? tokens.accent : tokens.accentStrong, tokens.accentSoft),
+              const SizedBox(width: 8),
               _ReportKpi('أرباح الصالة', res.loungeRevenuePiasters, tokens.info, tokens.infoSoft),
+              const SizedBox(width: 8),
               _ReportKpi('مديونية محصلة', res.creditCollectedPiasters, tokens.purple, tokens.purpleSoft),
+              const SizedBox(width: 8),
               _ReportKpi('إجمالي المصاريف', res.expensesPiasters, tokens.danger, tokens.dangerSoft),
+              const SizedBox(width: 8),
               _ReportKpi('رواتب ومسحوبات', res.salariesPiasters, tokens.warning, tokens.warningSoft),
+              const SizedBox(width: 8),
               _ReportKpi('صافي الربح', res.netProfitPiasters, tokens.success, tokens.successSoft),
             ],
           ),
@@ -311,25 +314,39 @@ class _ReportKpi extends StatelessWidget {
   final Color bg;
 
   @override
-  Widget build(BuildContext context) => Container(
-    width: 142,
-    padding: const EdgeInsetsDirectional.symmetric(horizontal: 10, vertical: 8),
-    decoration: BoxDecoration(color: bg, borderRadius: BorderRadius.circular(10)),
-    child: Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: <Widget>[
-        Text(label, style: TextStyle(fontSize: 11, color: color)),
-        const SizedBox(height: 2),
-        Directionality(
-          textDirection: TextDirection.ltr,
-          child: Text(
-            Money.fromPiasters(piasters).formatEgp(),
-            style: AppTypography.tabular(
-              TextStyle(fontSize: 14, fontWeight: FontWeight.w800, color: color),
+  Widget build(BuildContext context) => Expanded(
+    child: Container(
+      padding: const EdgeInsetsDirectional.symmetric(horizontal: 10, vertical: 9),
+      decoration: BoxDecoration(
+        color: bg,
+        borderRadius: BorderRadius.circular(10),
+        border: Border.all(color: color.withValues(alpha: 0.25)),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: <Widget>[
+          Text(
+            label,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700, color: color),
+          ),
+          const SizedBox(height: 3),
+          FittedBox(
+            fit: BoxFit.scaleDown,
+            alignment: AlignmentDirectional.centerStart,
+            child: Directionality(
+              textDirection: TextDirection.ltr,
+              child: Text(
+                Money.fromPiasters(piasters).formatEgp(),
+                style: AppTypography.tabular(
+                  TextStyle(fontSize: 14.5, fontWeight: FontWeight.w800, color: color),
+                ),
+              ),
             ),
           ),
-        ),
-      ],
+        ],
+      ),
     ),
   );
 }

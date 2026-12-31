@@ -6,13 +6,23 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 /// Shared Desktop multi-branch switch + selector + `وضع الاطلاع فقط` warning.
+///
+/// NOTE (UNDER DEVELOPMENT / قيد التطوير):
+/// Multi-branch viewing is currently hidden from the UI because branch
+/// creation/management (`createBranch`, edit/delete branches UI) has not been
+/// implemented yet. Flip [isFeatureEnabled] to `true` once full branch CRUD
+/// is ready in `System` settings.
 class DesktopBranchScopeBar extends ConsumerWidget {
   const DesktopBranchScopeBar({super.key, this.onChanged});
+
+  /// Feature flag keeping Multi-Branch UI hidden while under development.
+  static const bool isFeatureEnabled = false;
 
   final ValueChanged<String?>? onChanged;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    if (!isFeatureEnabled) return const SizedBox.shrink();
     final AppTokens tokens = AppTokens.of(context);
     final BranchScopeState scope = ref.watch(branchScopeProvider);
     final StaffSession? staff = ref.watch(activeStaffSessionProvider);

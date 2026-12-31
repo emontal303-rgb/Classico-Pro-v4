@@ -93,10 +93,18 @@ class _MobileGamingRoomsViewState extends ConsumerState<MobileGamingRoomsView> {
     final GamingRoomsState st = ref.watch(gamingRoomsProvider);
     final RoomTickerHub tickerHub = ref.watch(roomTickerHubProvider);
 
+    final Set<String> presentCats = st.rooms
+        .map((GamingRoomVm r) => r.device.category)
+        .toSet();
+    final bool showFilters = presentCats.length > 1;
+    final String effectiveFilter =
+        (showFilters && presentCats.contains(_filterCategory))
+            ? _filterCategory
+            : 'all';
     final List<GamingRoomVm> filtered = st.rooms
         .where(
           (GamingRoomVm r) =>
-              _filterCategory == 'all' || r.device.category == _filterCategory,
+              effectiveFilter == 'all' || r.device.category == effectiveFilter,
         )
         .toList(growable: false);
 
@@ -105,30 +113,34 @@ class _MobileGamingRoomsViewState extends ConsumerState<MobileGamingRoomsView> {
       child: ListView(
         padding: EdgeInsetsDirectional.all(ms.screenPadding),
         children: <Widget>[
-          SingleChildScrollView(
-            scrollDirection: Axis.horizontal,
-            child: Row(
-              children: <Widget>[
-                for (final (String key, String label) in const <(String, String)>[
-                  ('all', 'الكل'),
-                  ('playstation', 'بلايستيشن'),
-                  ('billiard', 'بلياردو'),
-                  ('ping_pong', 'تنس'),
-                  ('other', 'أخرى'),
-                ])
-                  Padding(
-                    padding: const EdgeInsetsDirectional.only(end: 8),
-                    child: ChoiceChip(
-                      label: Text(label),
-                      selected: _filterCategory == key,
-                      selectedColor: tokens.accentSoft,
-                      onSelected: (_) => setState(() => _filterCategory = key),
-                    ),
-                  ),
-              ],
+          if (showFilters) ...<Widget>[
+            SingleChildScrollView(
+              scrollDirection: Axis.horizontal,
+              child: Row(
+                children: <Widget>[
+                  for (final (String key, String label) in const <(String, String)>[
+                    ('all', 'الكل'),
+                    ('playstation', 'بلايستيشن'),
+                    ('billiard', 'بلياردو'),
+                    ('ping_pong', 'تنس'),
+                    ('other', 'أخرى'),
+                  ])
+                    if (key == 'all' || presentCats.contains(key))
+                      Padding(
+                        padding: const EdgeInsetsDirectional.only(end: 8),
+                        child: ChoiceChip(
+                          label: Text(label),
+                          selected: effectiveFilter == key,
+                          selectedColor: tokens.accentSoft,
+                          onSelected: (_) =>
+                              setState(() => _filterCategory = key),
+                        ),
+                      ),
+                ],
+              ),
             ),
-          ),
-          const SizedBox(height: 10),
+            const SizedBox(height: 10),
+          ],
           Row(
             children: <Widget>[
               Expanded(

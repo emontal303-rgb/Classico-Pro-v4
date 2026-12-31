@@ -18,33 +18,36 @@ class MobileToastHost extends ConsumerWidget {
       return const SizedBox.shrink();
     }
 
-    final MobileDesignSystem ms = MobileDesignSystem.of(context);
-    final double topInset =
-        MediaQuery.of(context).padding.top + ms.appBarHeight + 6;
+    final double bottomInset = MediaQuery.of(context).padding.bottom + 84;
     return PositionedDirectional(
-      top: topInset,
-      start: 12,
-      end: 12,
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: toasts
-            .map(
-              (AppToast toast) => Padding(
-                key: ValueKey<String>(toast.id),
-                padding: const EdgeInsetsDirectional.only(bottom: 8),
-                child: Dismissible(
-                  key: ValueKey<String>('dismiss_${toast.id}'),
-                  onDismissed: (_) =>
-                      ref.read(toastProvider.notifier).dismiss(toast.id),
-                  child: _MobileToastCard(
-                    toast: toast,
-                    onDismiss: () =>
-                        ref.read(toastProvider.notifier).dismiss(toast.id),
+      bottom: bottomInset,
+      start: 16,
+      end: 16,
+      child: Center(
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 420),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: toasts
+                .map(
+                  (AppToast toast) => Padding(
+                    key: ValueKey<String>(toast.id),
+                    padding: const EdgeInsetsDirectional.only(top: 8),
+                    child: Dismissible(
+                      key: ValueKey<String>('dismiss_${toast.id}'),
+                      onDismissed: (_) =>
+                          ref.read(toastProvider.notifier).dismiss(toast.id),
+                      child: _MobileToastCard(
+                        toast: toast,
+                        onDismiss: () =>
+                            ref.read(toastProvider.notifier).dismiss(toast.id),
+                      ),
+                    ),
                   ),
-                ),
-              ),
-            )
-            .toList(growable: false),
+                )
+                .toList(growable: false),
+          ),
+        ),
       ),
     );
   }

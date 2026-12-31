@@ -1,10 +1,10 @@
-; Classico Pro v4 ط·آ£ط¢آ¢ط£آ¢أ¢â‚¬ع‘ط¢آ¬ط£آ¢أ¢â€ڑآ¬أ¢â‚¬إ’ Inno Setup 6 Installer Script
+; Classico Pro v4 ط·آ·ط¢آ£ط·آ¢ط¢آ¢ط·آ£ط¢آ¢ط£آ¢أ¢â€ڑآ¬ط¹â€کط·آ¢ط¢آ¬ط·آ£ط¢آ¢ط£آ¢أ¢â‚¬ع‘ط¢آ¬ط£آ¢أ¢â€ڑآ¬ط¥â€™ Inno Setup 6 Installer Script
 ; Upgrades preserve all user AppData (Drift SQLite DB, .cbk.gz backups, logs,
 ; and FlutterSecureStorage DPAPI tokens). Pass version via:
 ;   ISCC.exe /DMyAppVersion=1.0.0 scripts\classico_pro.iss
 
 #ifndef MyAppVersion
-  #define MyAppVersion "1.0.3"
+  #define MyAppVersion "1.0.4"
 #endif
 
 #ifndef MyAppName

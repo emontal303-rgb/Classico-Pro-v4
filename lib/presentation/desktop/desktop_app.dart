@@ -235,14 +235,15 @@ class _DesktopOverlayFrameState extends ConsumerState<_DesktopOverlayFrame> {
           children: <Widget>[
             ExcludeFocus(
               excluding: modalOpen,
-              child: Column(
-                children: <Widget>[
-                  if (!licenseLocked && !needsAuth)
-                    const DesktopUpdateBanner(),
-                  Expanded(child: widget.routeChild),
-                ],
-              ),
+              child: widget.routeChild,
             ),
+            if (!licenseLocked && !needsAuth)
+              const Positioned(
+                left: 0,
+                right: 0,
+                bottom: 40,
+                child: DesktopUpdateBanner(),
+              ),
             if (licenseLocked)
               Positioned.fill(
                 child: DesktopLicenseLockScreen(license: license),

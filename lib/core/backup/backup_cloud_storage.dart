@@ -79,7 +79,7 @@ class SupabaseHttpBackupStorage implements CloudBackupStorage {
     if (response.statusCode < 200 || response.statusCode >= 300) {
       throw BackupException(
         'CLOUD_UPLOAD_FAILED',
-        'فشل رفع النسخة الاحتياطية (${response.statusCode}).',
+        'فشل رفع النسخة الاحتياطية (${response.statusCode})${_extractErrorDetail(response.body)}.',
       );
     }
   }
@@ -127,7 +127,7 @@ class SupabaseHttpBackupStorage implements CloudBackupStorage {
     if (response.statusCode < 200 || response.statusCode >= 300) {
       throw BackupException(
         'CLOUD_LIST_FAILED',
-        'فشل قراءة قائمة النسخ السحابية (${response.statusCode}).',
+        'فشل قراءة قائمة النسخ السحابية (${response.statusCode})${_extractErrorDetail(response.body)}.',
       );
     }
 
@@ -176,6 +176,19 @@ class SupabaseHttpBackupStorage implements CloudBackupStorage {
         'فشل تنظيف النسخ السحابية القديمة (${response.statusCode}).',
       );
     }
+  }
+
+  static String _extractErrorDetail(String rawBody) {
+    try {
+      final Object? decoded = jsonDecode(rawBody);
+      if (decoded is Map) {
+        final String msg = (decoded['message'] ?? decoded['error'] ?? '').toString().trim();
+        if (msg.isNotEmpty) return ': $msg';
+      }
+    } on Object {
+      // Ignore non-JSON bodies.
+    }
+    return '';
   }
 
   static void _assertTenantKey(String objectKey) {

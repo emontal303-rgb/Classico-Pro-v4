@@ -37,8 +37,8 @@ class DesktopDesignSystem extends ThemeExtension<DesktopDesignSystem> {
     tableRowHeight: 48,
     controlRadius: 10,
     cardRadius: 12,
-    panelPadding: 20,
-    sectionGap: 16,
+    panelPadding: 10,
+    sectionGap: 10,
     dialogMaxWidth: 500,
     paletteMaxWidth: 600,
   );

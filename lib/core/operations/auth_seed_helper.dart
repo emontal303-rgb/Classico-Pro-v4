@@ -1,5 +1,6 @@
 import 'package:classico_pro/core/accounting/room_pricing_calculator.dart';
 import 'package:classico_pro/core/database/app_database.dart';
+import 'package:classico_pro/core/operations/default_menu_seed.dart';
 import 'package:drift/drift.dart';
 import 'package:uuid/uuid.dart';
 
@@ -44,4 +45,10 @@ Future<void> seedStarterGamingDevices({
       ),
     );
   }
+  await seedDefaultMenuItemsIfEmpty(
+    db: db,
+    uuid: uuid,
+    tenantId: tenantId,
+    nowUtc: nowUtc,
+  );
 }

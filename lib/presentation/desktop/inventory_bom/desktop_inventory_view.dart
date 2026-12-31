@@ -5,12 +5,12 @@ import 'package:classico_pro/core/operations/inventory_bom_controller.dart';
 import 'package:classico_pro/presentation/desktop/inventory_bom/desktop_device_pricing_tab.dart';
 import 'package:classico_pro/presentation/desktop/inventory_bom/desktop_ingredients_tab.dart';
 import 'package:classico_pro/presentation/desktop/inventory_bom/desktop_menu_tab.dart';
-import 'package:classico_pro/presentation/desktop/inventory_bom/desktop_recipes_tab.dart';
 import 'package:classico_pro/presentation/desktop/theme/desktop_tokens.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-/// Desktop Inventory & BOM hub (`قائمة الأسعار` + `الخامات والمخزون` + `الوصفات`).
+/// Desktop Inventory & BOM hub (`قائمة الأصناف` + `الخامات والمخزون` + `تسعير الأجهزة`).
+/// Recipes are integrated directly inside Menu Items & Ingredients for clarity.
 class DesktopInventoryView extends ConsumerStatefulWidget {
   const DesktopInventoryView({super.key});
 
@@ -34,6 +34,7 @@ class _DesktopInventoryViewState extends ConsumerState<DesktopInventoryView> {
   Widget build(BuildContext context) {
     final DesktopDesignSystem ds = DesktopDesignSystem.of(context);
     final InventoryBomState st = ref.watch(inventoryBomProvider);
+    final int alertCount = st.lowStockIds.length + st.negativeStockIds.length;
 
     return Padding(
       padding: EdgeInsetsDirectional.all(ds.panelPadding),
@@ -46,25 +47,20 @@ class _DesktopInventoryViewState extends ConsumerState<DesktopInventoryView> {
               segments: <ButtonSegment<int>>[
                 ButtonSegment<int>(
                   value: 0,
-                  label: const Text('قائمة الأصناف'),
+                  label: Text('قائمة الأصناف (${st.menuItems.length})'),
                   icon: AppIcons.build(AppIcons.menuRegular, size: 16),
                 ),
                 ButtonSegment<int>(
                   value: 1,
                   label: Text(
-                    st.lowStockIds.isEmpty
-                        ? 'الخامات والمخزون'
-                        : 'الخامات (${st.lowStockIds.length}!)',
+                    alertCount == 0
+                        ? 'الخامات والمخزون (${st.ingredients.length})'
+                        : 'الخامات والمخزون ($alertCount!)',
                   ),
                   icon: AppIcons.build(AppIcons.packageBox, size: 16),
                 ),
                 ButtonSegment<int>(
                   value: 2,
-                  label: const Text('الوصفات (BOM)'),
-                  icon: AppIcons.build(AppIcons.flask, size: 16),
-                ),
-                ButtonSegment<int>(
-                  value: 3,
                   label: const Text('تسعير الأجهزة'),
                   icon: AppIcons.build(AppIcons.tag, size: 16),
                 ),
@@ -79,7 +75,6 @@ class _DesktopInventoryViewState extends ConsumerState<DesktopInventoryView> {
             child: switch (_tabIndex) {
               0 => DesktopMenuTab(state: st),
               1 => DesktopIngredientsTab(state: st),
-              2 => DesktopRecipesTab(state: st),
               _ => const DesktopDevicePricingTab(),
             },
           ),

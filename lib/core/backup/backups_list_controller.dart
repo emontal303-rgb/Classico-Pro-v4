@@ -7,6 +7,10 @@ import 'package:classico_pro/core/backup/backup_models.dart';
 import 'package:classico_pro/core/config/app_config.dart';
 import 'package:classico_pro/core/database/app_database_provider.dart';
 import 'package:classico_pro/core/security/device_session_auth_service.dart';
+import 'package:classico_pro/core/security/license_models.dart';
+import 'package:classico_pro/core/security/license_service.dart';
+import 'package:classico_pro/core/security/license_state_storage.dart';
+import 'package:classico_pro/core/security/secure_kv_store.dart';
 import 'package:classico_pro/core/security/staff_session.dart';
 import 'package:classico_pro/core/ui_services/toast_service.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -62,9 +66,31 @@ class BackupsListController extends Notifier<BackupsListState> {
     );
   }
 
-  Future<DeviceSessionToken?> _cachedToken() async {
+  Future<DeviceSessionToken?> _cachedToken({bool forceRefresh = false}) async {
     if (!AppConfig.isCloudConfigured) return null;
-    return ref.read(deviceSessionAuthProvider).readCachedSession();
+    final DeviceSessionAuthService auth = ref.read(deviceSessionAuthProvider);
+    final DeviceSessionToken? cached = await auth.readCachedSession();
+    if (!forceRefresh && cached != null && cached.accessToken.isNotEmpty && !cached.needsRefresh) {
+      return cached;
+    }
+    try {
+      final LicenseState license = ref.read(licenseProvider);
+      if (license.isLinkedSubordinate && license.deviceSerial.isNotEmpty) {
+        return await auth.exchangeLinked(deviceSerial: license.deviceSerial);
+      }
+      final String? savedKey = await LicenseStateStorage(
+        ref.read(secureKvStoreProvider),
+      ).readLicenseKey();
+      if (savedKey != null && savedKey.isNotEmpty && license.deviceSerial.isNotEmpty) {
+        return await auth.exchangeMaster(
+          deviceSerial: license.deviceSerial,
+          licenseKey: savedKey,
+        );
+      }
+    } on Object {
+      // Return cached token if offline or refresh fails transiently.
+    }
+    return cached;
   }
 
   Future<void> refresh() async {
@@ -105,22 +131,33 @@ class BackupsListController extends Notifier<BackupsListState> {
         cloudOk = true;
         final SupabaseHttpBackupStorage storage = SupabaseHttpBackupStorage();
         try {
-          final List<CloudBackupObject> all = <CloudBackupObject>[];
-          for (final BackupTier tier in const <BackupTier>[
-            BackupTier.daily,
-            BackupTier.weekly,
-            BackupTier.monthly,
-          ]) {
-            all.addAll(
-              await storage.listBackups(
-                accessToken: tok.accessToken,
-                tenantId: tok.tenantId,
-                tier: tier,
-              ),
-            );
+          Future<List<CloudBackupObject>> fetchAll(DeviceSessionToken t) async {
+            final List<CloudBackupObject> all = <CloudBackupObject>[];
+            for (final BackupTier tier in const <BackupTier>[
+              BackupTier.daily,
+              BackupTier.weekly,
+              BackupTier.monthly,
+            ]) {
+              all.addAll(
+                await storage.listBackups(
+                  accessToken: t.accessToken,
+                  tenantId: t.tenantId,
+                  tier: tier,
+                ),
+              );
+            }
+            all.sort((a, b) => b.createdAtUtc.compareTo(a.createdAtUtc));
+            return all;
           }
-          all.sort((a, b) => b.createdAtUtc.compareTo(a.createdAtUtc));
-          clouds = all;
+
+          try {
+            clouds = await fetchAll(tok);
+          } on BackupException catch (e) {
+            if (!e.message.contains('400') && !e.message.contains('401')) rethrow;
+            final DeviceSessionToken? refreshed = await _cachedToken(forceRefresh: true);
+            if (refreshed == null || refreshed.accessToken.isEmpty) rethrow;
+            clouds = await fetchAll(refreshed);
+          }
         } finally {
           storage.dispose();
         }
@@ -161,11 +198,22 @@ class BackupsListController extends Notifier<BackupsListState> {
       }
       final Uint8List bytes = await File(res.filePath!).readAsBytes();
       final String name = p.basename(res.filePath!);
-      await storage.uploadBackup(
-        accessToken: tok.accessToken,
-        objectKey: 'tenants/${tok.tenantId}/${BackupTier.daily.folderName}/$name',
-        bytes: bytes,
-      );
+      try {
+        await storage.uploadBackup(
+          accessToken: tok.accessToken,
+          objectKey: 'tenants/${tok.tenantId}/${BackupTier.daily.folderName}/$name',
+          bytes: bytes,
+        );
+      } on BackupException catch (e) {
+        if (!e.message.contains('400') && !e.message.contains('401')) rethrow;
+        final DeviceSessionToken? refreshed = await _cachedToken(forceRefresh: true);
+        if (refreshed == null || refreshed.accessToken.isEmpty) rethrow;
+        await storage.uploadBackup(
+          accessToken: refreshed.accessToken,
+          objectKey: 'tenants/${refreshed.tenantId}/${BackupTier.daily.folderName}/$name',
+          bytes: bytes,
+        );
+      }
       if (ref.mounted) {
         ref.read(toastProvider.notifier).success(
           'تم رفع النسخة الاحتياطية للسحابة بنجاح (${(bytes.length / 1024).toStringAsFixed(1)} KB).',

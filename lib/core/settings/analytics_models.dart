@@ -69,6 +69,10 @@ class BiAnalyticsSnapshot {
     required this.monthlyProfits12m,
     required this.elapsedMs,
     this.singleItemInquiry,
+    this.deviceUsage = const <BiLabeledValue>[],
+    this.weekdaySales = const <BiLabeledValue>[],
+    this.psVsLounge14d = const <BiLabeledValue>[],
+    this.itemMargins = const <BiLabeledValue>[],
   });
 
   final int totalRevenuePiasters;
@@ -88,4 +92,26 @@ class BiAnalyticsSnapshot {
   final List<BiLabeledValue> top5Debtors;
   final List<BiLabeledValue> monthlyProfits12m;
   final int elapsedMs;
+  final List<BiLabeledValue> deviceUsage;
+  final List<BiLabeledValue> weekdaySales;
+  final List<BiLabeledValue> psVsLounge14d;
+  final List<BiLabeledValue> itemMargins;
+
+  String? get peakHourLabel {
+    BiLabeledValue? best;
+    for (final BiLabeledValue h in peakHours) {
+      if (h.primaryPiasters <= 0 && h.count <= 0) continue;
+      if (best == null || h.primaryPiasters > best.primaryPiasters) best = h;
+    }
+    return best?.label;
+  }
+
+  String? get bestWeekdayLabel {
+    BiLabeledValue? best;
+    for (final BiLabeledValue d in weekdaySales) {
+      if (d.primaryPiasters <= 0) continue;
+      if (best == null || d.primaryPiasters > best.primaryPiasters) best = d;
+    }
+    return best?.label;
+  }
 }

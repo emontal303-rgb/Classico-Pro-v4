@@ -1,6 +1,7 @@
 import 'dart:io';
 
 import 'package:classico_pro/core/icons/app_icons.dart';
+import 'package:classico_pro/core/icons/brand_assets.dart';
 import 'package:classico_pro/core/settings/identity_pricing_controller.dart';
 import 'package:classico_pro/core/theme/app_tokens.dart';
 import 'package:classico_pro/core/ui_services/toast_service.dart';
@@ -20,7 +21,6 @@ class DesktopIdentityCard extends ConsumerStatefulWidget {
 
 class _DesktopIdentityCardState extends ConsumerState<DesktopIdentityCard> {
   final TextEditingController _nameCtrl = TextEditingController();
-  final TextEditingController _logoPathCtrl = TextEditingController();
 
   @override
   void initState() {
@@ -35,7 +35,6 @@ class _DesktopIdentityCardState extends ConsumerState<DesktopIdentityCard> {
   @override
   void dispose() {
     _nameCtrl.dispose();
-    _logoPathCtrl.dispose();
     super.dispose();
   }
 
@@ -91,14 +90,20 @@ class _DesktopIdentityCardState extends ConsumerState<DesktopIdentityCard> {
                     ? Image.file(
                         logoFile,
                         fit: BoxFit.cover,
-                        semanticLabel: 'شعار النشاط التجاري',
+                        semanticLabel: 'شعار النشاط التجاري المخصص',
                       )
-                    : Center(
-                        child: AppIcons.build(
-                          AppIcons.imageIcon,
-                          size: 28,
-                          color: tokens.textMuted,
-                        ),
+                    : Image.asset(
+                        BrandAssets.appIconPath,
+                        fit: BoxFit.cover,
+                        semanticLabel: 'الشعار الافتراضي للبرنامج',
+                        errorBuilder: (BuildContext _, Object _, StackTrace? _) =>
+                            Center(
+                              child: AppIcons.build(
+                                AppIcons.imageIcon,
+                                size: 28,
+                                color: tokens.textMuted,
+                              ),
+                            ),
                       ),
               ),
               const SizedBox(width: 14),
@@ -118,7 +123,7 @@ class _DesktopIdentityCardState extends ConsumerState<DesktopIdentityCard> {
                         ),
                       ),
                     ),
-                    FilledButton(
+                    FilledButton.icon(
                       onPressed: widget.canWrite
                           ? () async {
                               final String? err = await ref
@@ -128,40 +133,54 @@ class _DesktopIdentityCardState extends ConsumerState<DesktopIdentityCard> {
                               if (err != null) {
                                 ref.read(toastProvider.notifier).error(err);
                               } else {
-                                ref.read(toastProvider.notifier).success('تم حفظ اسم النشاط بنجاح.');
+                                ref.read(toastProvider.notifier).success(
+                                  'تم حفظ اسم النشاط وتحديث الهيدر والمزامنة.',
+                                );
                               }
                             }
                           : null,
-                      child: const Text('حفظ الاسم'),
-                    ),
-                    SizedBox(
-                      width: 240,
-                      child: TextField(
-                        controller: _logoPathCtrl,
-                        enabled: widget.canWrite,
-                        decoration: const InputDecoration(
-                          labelText: 'مسار صورة الشعار (PNG/JPG)',
-                        ),
-                      ),
+                      icon: AppIcons.build(AppIcons.check, size: 16, color: tokens.onAccent),
+                      label: const Text('حفظ الاسم'),
                     ),
                     OutlinedButton.icon(
                       onPressed: widget.canWrite
                           ? () async {
                               final String? err = await ref
                                   .read(identityPricingProvider.notifier)
-                                  .importLogoFromPath(_logoPathCtrl.text);
+                                  .pickAndImportLogo();
                               if (!mounted) return;
                               if (err != null) {
                                 ref.read(toastProvider.notifier).error(err);
-                              } else {
-                                _logoPathCtrl.clear();
-                                ref.read(toastProvider.notifier).success('تم ضغط وحفظ الشعار بنجاح.');
+                              } else if (ref.read(identityPricingProvider).logoPath != null) {
+                                ref.read(toastProvider.notifier).success(
+                                  'تم تطبيق الشعار الجديد على البرنامج والفواتير.',
+                                );
                               }
                             }
                           : null,
                       icon: AppIcons.build(AppIcons.upload, size: 16),
-                      label: const Text('استيراد الشعار'),
+                      label: const Text('اختيار شعار'),
                     ),
+                    if (logoFile != null)
+                      TextButton.icon(
+                        onPressed: widget.canWrite
+                            ? () async {
+                                final String? err = await ref
+                                    .read(identityPricingProvider.notifier)
+                                    .resetLogoToDefault();
+                                if (!mounted) return;
+                                if (err != null) {
+                                  ref.read(toastProvider.notifier).error(err);
+                                } else {
+                                  ref.read(toastProvider.notifier).success(
+                                    'تمت العودة إلى الشعار الافتراضي.',
+                                  );
+                                }
+                              }
+                            : null,
+                        icon: AppIcons.build(AppIcons.refresh, size: 16),
+                        label: const Text('العودة للافتراضي'),
+                      ),
                   ],
                 ),
               ),

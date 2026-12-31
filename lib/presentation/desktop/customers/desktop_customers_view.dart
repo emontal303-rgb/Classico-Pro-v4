@@ -195,7 +195,14 @@ class _DesktopCustomersViewState extends ConsumerState<DesktopCustomersView> {
                             Row(
                               mainAxisSize: MainAxisSize.min,
                               children: <Widget>[
-                                TextButton(
+                                FilledButton.tonalIcon(
+                                  style: FilledButton.styleFrom(
+                                    backgroundColor: tokens.accentSoft,
+                                    foregroundColor: tokens.isDark ? tokens.accent : tokens.accentStrong,
+                                    minimumSize: const Size(0, 34),
+                                    padding: const EdgeInsetsDirectional.symmetric(horizontal: 12),
+                                    textStyle: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w800),
+                                  ),
                                   onPressed: () => unawaited(
                                     showDialog<void>(
                                       context: context,
@@ -205,7 +212,12 @@ class _DesktopCustomersViewState extends ConsumerState<DesktopCustomersView> {
                                           ),
                                     ),
                                   ),
-                                  child: const Text('عرض الحساب'),
+                                  icon: AppIcons.build(
+                                    AppIcons.wallet,
+                                    size: 15,
+                                    color: tokens.isDark ? tokens.accent : tokens.accentStrong,
+                                  ),
+                                  label: const Text('عرض الحساب'),
                                 ),
                                 IconButton(
                                   tooltip: 'تعديل',

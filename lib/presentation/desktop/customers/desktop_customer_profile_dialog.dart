@@ -10,9 +10,9 @@ import 'package:classico_pro/core/printing/document_print_service.dart';
 import 'package:classico_pro/core/printing/print_models.dart';
 import 'package:classico_pro/core/security/staff_session.dart';
 import 'package:classico_pro/core/theme/app_tokens.dart';
-import 'package:classico_pro/core/theme/app_typography.dart';
 import 'package:classico_pro/core/ui_services/queued_dialog_service.dart';
 import 'package:classico_pro/core/ui_services/toast_service.dart';
+import 'package:classico_pro/presentation/desktop/customers/desktop_customer_profile_header.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -150,73 +150,26 @@ class _DesktopCustomerProfileDialogState
     if (customer == null) return const SizedBox.shrink();
 
     return Dialog(
-      backgroundColor: tokens.surface,
+      backgroundColor: tokens.surfaceElevated,
       child: ConstrainedBox(
-        constraints: const BoxConstraints(maxWidth: 780, maxHeight: 620),
+        constraints: const BoxConstraints(maxWidth: 820, maxHeight: 650),
         child: Padding(
-          padding: const EdgeInsetsDirectional.all(20),
+          padding: const EdgeInsetsDirectional.all(22),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: <Widget>[
-              Row(
-                children: <Widget>[
-                  AppIcons.build(AppIcons.users, size: 22, color: tokens.accent),
-                  const SizedBox(width: 8),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: <Widget>[
-                        Text(
-                          customer.name,
-                          style: Theme.of(context).textTheme.titleLarge,
-                        ),
-                        if (customer.phone != null && customer.phone!.isNotEmpty)
-                          Directionality(
-                            textDirection: TextDirection.ltr,
-                            child: Text(
-                              customer.phone!,
-                              style: Theme.of(context).textTheme.bodySmall,
-                            ),
-                          ),
-                      ],
-                    ),
-                  ),
-                  Text(
-                    'الرصيد: ${Money.fromPiasters(customer.balancePiasters).formatEgp()}',
-                    style: AppTypography.tabular(
-                      Theme.of(context).textTheme.titleMedium ??
-                          const TextStyle(fontSize: 16),
-                    ).copyWith(
-                      color: customer.balancePiasters > 0
-                          ? tokens.danger
-                          : tokens.success,
-                      fontWeight: FontWeight.w800,
-                    ),
-                  ),
-                  const SizedBox(width: 8),
-                  IconButton(
-                    tooltip: 'نسخ تذكير واتساب',
-                    onPressed: () {
-                      final String msg = CustomersController.buildWhatsAppReminder(
-                        businessName: staff?.businessName ?? 'Classico Pro',
-                        customer: customer,
-                      );
-                      unawaited(Clipboard.setData(ClipboardData(text: msg)));
-                      ref.read(toastProvider.notifier).success('تم نسخ رسالة التذكير للواتساب.');
-                    },
-                    icon: AppIcons.build(AppIcons.whatsapp, size: 20, color: tokens.success),
-                  ),
-                  IconButton(
-                    tooltip: 'طباعة كشف الحساب PDF',
-                    onPressed: () => unawaited(_printStatement(customer)),
-                    icon: AppIcons.build(AppIcons.print, size: 20, color: tokens.accent),
-                  ),
-                  IconButton(
-                    tooltip: 'إغلاق',
-                    onPressed: () => Navigator.of(context).pop(),
-                    icon: AppIcons.build(AppIcons.close, size: 18),
-                  ),
-                ],
+              DesktopCustomerProfileHeader(
+                customer: customer,
+                onCopyWhatsApp: () {
+                  final String msg = CustomersController.buildWhatsAppReminder(
+                    businessName: staff?.businessName ?? 'Classico Pro',
+                    customer: customer,
+                  );
+                  unawaited(Clipboard.setData(ClipboardData(text: msg)));
+                  ref.read(toastProvider.notifier).success('تم نسخ رسالة التذكير للواتساب.');
+                },
+                onPrintPdf: () => unawaited(_printStatement(customer)),
+                onClose: () => Navigator.of(context).pop(),
               ),
               const SizedBox(height: 12),
               Row(

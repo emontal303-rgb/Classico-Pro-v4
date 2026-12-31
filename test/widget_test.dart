@@ -218,6 +218,10 @@ void main() {
         isFalse,
       );
 
+      // Dismiss any lingering toast so the bottom prompt sheet is unobstructed.
+      container.read(toastProvider.notifier).clearAll();
+      await tester.pumpAndSettle();
+
       // Prompt with suggestions renders under root Overlay with zero errors (A1).
       final Future<String?> promptFuture = container
           .read(queuedDialogProvider.notifier)

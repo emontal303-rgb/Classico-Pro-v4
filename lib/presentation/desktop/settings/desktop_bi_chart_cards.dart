@@ -5,6 +5,7 @@ import 'package:classico_pro/core/theme/app_typography.dart';
 import 'package:fl_chart/fl_chart.dart';
 import 'package:flutter/material.dart';
 
+export 'package:classico_pro/presentation/desktop/settings/desktop_bi_area_chart.dart';
 export 'package:classico_pro/presentation/desktop/settings/desktop_bi_kpi_tiles.dart';
 
 /// Shared theme-reactive `fl_chart` cards used exclusively by Desktop BI.
@@ -85,6 +86,29 @@ class BiBarChart extends StatelessWidget {
     }
     return BarChart(
       BarChartData(
+        barTouchData: BarTouchData(
+          enabled: true,
+          touchTooltipData: BarTouchTooltipData(
+            getTooltipColor: (_) => tokens.surfaceElevated,
+            tooltipBorder: BorderSide(color: tokens.borderStrong),
+            getTooltipItem: (BarChartGroupData g, int gi, BarChartRodData rod, int ri) {
+              if (g.x < 0 || g.x >= items.length) return null;
+              final BiLabeledValue e = items[g.x];
+              final String val = Money.fromPiasters(rod.toY.round()).formatEgp();
+              final String extra = e.count > 0 && ri == 0 ? '\n${e.count} عملية' : '';
+              return BarTooltipItem(
+                '${e.label}\n$val$extra',
+                AppTypography.tabular(
+                  TextStyle(
+                    color: tokens.textPrimary,
+                    fontSize: 11.5,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+              );
+            },
+          ),
+        ),
         gridData: FlGridData(
           drawVerticalLine: false,
           getDrawingHorizontalLine: (_) =>
@@ -150,112 +174,6 @@ class BiBarChart extends StatelessWidget {
             ],
           );
         }),
-      ),
-    );
-  }
-}
-
-class BiAreaChart extends StatelessWidget {
-  const BiAreaChart({
-    super.key,
-    required this.items,
-    required this.primaryColor,
-    this.secondaryColor,
-    this.showSecondary = false,
-  });
-
-  final List<BiLabeledValue> items;
-  final Color primaryColor;
-  final Color? secondaryColor;
-  final bool showSecondary;
-
-  @override
-  Widget build(BuildContext context) {
-    final AppTokens tokens = AppTokens.of(context);
-    if (items.isEmpty) {
-      return Center(
-        child: Text(
-          'لا توجد بيانات كافية بعد.',
-          style: TextStyle(color: tokens.textMuted),
-        ),
-      );
-    }
-    return LineChart(
-      LineChartData(
-        gridData: FlGridData(
-          drawVerticalLine: false,
-          getDrawingHorizontalLine: (_) =>
-              FlLine(color: tokens.borderSubtle, strokeWidth: 0.7),
-        ),
-        borderData: FlBorderData(show: false),
-        titlesData: FlTitlesData(
-          topTitles: const AxisTitles(),
-          rightTitles: const AxisTitles(),
-          leftTitles: AxisTitles(
-            sideTitles: SideTitles(
-              showTitles: true,
-              reservedSize: 48,
-              getTitlesWidget: (double v, TitleMeta meta) => SideTitleWidget(
-                meta: meta,
-                child: Text(
-                  (v / 100).toStringAsFixed(0),
-                  style: AppTypography.tabular(
-                    TextStyle(fontSize: 11.5, color: tokens.textMuted),
-                  ),
-                ),
-              ),
-            ),
-          ),
-          bottomTitles: AxisTitles(
-            sideTitles: SideTitles(
-              showTitles: true,
-              reservedSize: 26,
-              interval: items.length > 10 ? 3 : 1,
-              getTitlesWidget: (double v, TitleMeta meta) {
-                final int i = v.toInt();
-                if (i < 0 || i >= items.length) return const SizedBox.shrink();
-                return SideTitleWidget(
-                  meta: meta,
-                  child: Text(
-                    items[i].label,
-                    style: TextStyle(fontSize: 11.5, color: tokens.textMuted),
-                  ),
-                );
-              },
-            ),
-          ),
-        ),
-        lineBarsData: <LineChartBarData>[
-          LineChartBarData(
-            spots: <FlSpot>[
-              for (int i = 0; i < items.length; i++)
-                FlSpot(i.toDouble(), items[i].primaryPiasters.toDouble()),
-            ],
-            isCurved: true,
-            color: primaryColor,
-            barWidth: 2.5,
-            dotData: const FlDotData(show: false),
-            belowBarData: BarAreaData(
-              show: true,
-              color: primaryColor.withValues(alpha: 0.16),
-            ),
-          ),
-          if (showSecondary && secondaryColor != null)
-            LineChartBarData(
-              spots: <FlSpot>[
-                for (int i = 0; i < items.length; i++)
-                  FlSpot(i.toDouble(), items[i].secondaryPiasters.toDouble()),
-              ],
-              isCurved: true,
-              color: secondaryColor!,
-              barWidth: 2.2,
-              dotData: const FlDotData(show: false),
-              belowBarData: BarAreaData(
-                show: true,
-                color: secondaryColor!.withValues(alpha: 0.12),
-              ),
-            ),
-        ],
       ),
     );
   }

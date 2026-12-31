@@ -78,11 +78,15 @@ Future<List<BiLabeledValue>> loadBiPeakHours(
   }
   return List<BiLabeledValue>.generate(
     24,
-    (int h) => BiLabeledValue(
-      label: h.toString().padLeft(2, '0'),
-      primaryPiasters: revs[h],
-      count: counts[h],
-    ),
+    (int h) {
+      final int h12 = h % 12 == 0 ? 12 : h % 12;
+      final String period = h < 12 ? 'ص' : 'م';
+      return BiLabeledValue(
+        label: '$h12 $period',
+        primaryPiasters: revs[h],
+        count: counts[h],
+      );
+    },
   );
 }
 

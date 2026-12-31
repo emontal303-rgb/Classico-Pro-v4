@@ -136,32 +136,90 @@ class _DesktopRoomCheckoutDialogState
     final int ordersTotal = widget.room.ordersTotalPiasters;
     final int grandTotal = snap.timeCostPiasters + ordersTotal;
 
+    final Color accentFg = tokens.isDark ? tokens.accent : tokens.accentStrong;
     return AlertDialog(
-      backgroundColor: tokens.surface,
-      title: Text('محاسبة — ${widget.room.device.name}'),
+      backgroundColor: tokens.surfaceElevated,
+      titlePadding: const EdgeInsetsDirectional.fromSTEB(24, 22, 24, 12),
+      contentPadding: const EdgeInsetsDirectional.fromSTEB(24, 6, 24, 18),
+      title: Row(
+        children: <Widget>[
+          Container(
+            width: 42,
+            height: 42,
+            decoration: BoxDecoration(
+              color: tokens.accentSoft,
+              borderRadius: BorderRadius.circular(12),
+            ),
+            child: Center(
+              child: AppIcons.build(AppIcons.gamepadActive, size: 22, color: accentFg),
+            ),
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: <Widget>[
+                Text(
+                  'محاسبة — ${widget.room.device.name}',
+                  style: Theme.of(context).textTheme.titleLarge?.copyWith(
+                    fontWeight: FontWeight.w800,
+                  ),
+                ),
+                Text(
+                  'إغلاق الجلسة وترحيل القيد المحاسبي',
+                  style: TextStyle(fontSize: 12, color: tokens.textSecondary),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
       content: SizedBox(
-        width: 500,
+        width: 520,
         child: SingleChildScrollView(
           child: Column(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: <Widget>[
-              _BreakdownRow(
-                label:
-                    'الوقت المنقضي (${RoomPricingCalculator.formatDuration(snap.usedSeconds)})',
-                value: Money.fromPiasters(snap.timeCostPiasters).formatEgp(),
+              Container(
+                padding: const EdgeInsetsDirectional.all(14),
+                decoration: BoxDecoration(
+                  color: tokens.surface,
+                  borderRadius: BorderRadius.circular(14),
+                  border: Border.all(color: tokens.borderSubtle),
+                ),
+                child: Column(
+                  children: <Widget>[
+                    _BreakdownRow(
+                      label:
+                          'الوقت المنقضي (${RoomPricingCalculator.formatDuration(snap.usedSeconds)})',
+                      value: Money.fromPiasters(snap.timeCostPiasters).formatEgp(),
+                    ),
+                    _BreakdownRow(
+                      label: 'إجمالي الطلبات (${widget.room.orders.length})',
+                      value: Money.fromPiasters(ordersTotal).formatEgp(),
+                    ),
+                    const SizedBox(height: 6),
+                    Container(
+                      padding: const EdgeInsetsDirectional.symmetric(
+                        horizontal: 12,
+                        vertical: 10,
+                      ),
+                      decoration: BoxDecoration(
+                        color: tokens.accentSoft,
+                        borderRadius: BorderRadius.circular(10),
+                        border: Border.all(color: accentFg.withValues(alpha: 0.35)),
+                      ),
+                      child: _BreakdownRow(
+                        label: 'الإجمالي النهائي',
+                        value: Money.fromPiasters(grandTotal).formatEgp(),
+                        highlight: true,
+                      ),
+                    ),
+                  ],
+                ),
               ),
-              _BreakdownRow(
-                label: 'إجمالي الطلبات (${widget.room.orders.length})',
-                value: Money.fromPiasters(ordersTotal).formatEgp(),
-              ),
-              Divider(color: tokens.borderStrong),
-              _BreakdownRow(
-                label: 'الإجمالي النهائي',
-                value: Money.fromPiasters(grandTotal).formatEgp(),
-                highlight: true,
-              ),
-              const SizedBox(height: 14),
+              const SizedBox(height: 16),
               DesktopPaymentSplitFields(
                 totalPiasters: grandTotal,
                 mode: _mode,

@@ -22,19 +22,24 @@ class DesktopDualSenseVisualizer extends StatelessWidget {
       textDirection: TextDirection.ltr,
       child: Semantics(
         label: 'مخطط ذراع التحكم التفاعلي',
-        child: AspectRatio(
-          aspectRatio: 16 / 10,
-          child: CustomPaint(
-            painter: _DualSensePainter(
-              pressed: state.pressedButtons,
-              lx: state.leftX,
-              ly: state.leftY,
-              rx: state.rightX,
-              ry: state.rightY,
-              l2: state.l2Value,
-              r2: state.r2Value,
-              connected: state.connected,
-              tokens: t,
+        child: Center(
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 420, maxHeight: 262),
+            child: AspectRatio(
+              aspectRatio: 16 / 10,
+              child: CustomPaint(
+                painter: _DualSensePainter(
+                  pressed: state.pressedButtons,
+                  lx: state.leftX,
+                  ly: state.leftY,
+                  rx: state.rightX,
+                  ry: state.rightY,
+                  l2: state.l2Value,
+                  r2: state.r2Value,
+                  connected: state.connected,
+                  tokens: t,
+                ),
+              ),
             ),
           ),
         ),

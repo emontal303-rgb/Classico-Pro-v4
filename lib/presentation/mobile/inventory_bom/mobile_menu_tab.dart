@@ -9,6 +9,7 @@ import 'package:classico_pro/core/operations/inventory_bom_controller.dart';
 import 'package:classico_pro/core/theme/app_tokens.dart';
 import 'package:classico_pro/core/ui_services/queued_dialog_service.dart';
 import 'package:classico_pro/core/ui_services/toast_service.dart';
+import 'package:classico_pro/presentation/mobile/inventory_bom/mobile_recipe_editor_sheet.dart';
 import 'package:classico_pro/presentation/mobile/theme/mobile_tokens.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -267,11 +268,31 @@ class _MobileMenuTabState extends ConsumerState<MobileMenuTab> {
                           ],
                         ),
                         subtitle: Text(
-                          '${cat.label} · ${Money.fromPiasters(m.salePricePiasters).formatEgp()}',
+                          '${cat.label} · ${Money.fromPiasters(m.salePricePiasters).formatEgp()}'
+                          '${(widget.state.recipesByMenuItem[m.id]?.isNotEmpty ?? false) ? ' · ${widget.state.recipesByMenuItem[m.id]!.length} مكوّنات' : ''}',
                         ),
-                        trailing: IconButton(
-                          onPressed: () => unawaited(_showEditor(existing: m)),
-                          icon: AppIcons.build(AppIcons.edit, size: 18),
+                        trailing: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: <Widget>[
+                            if (!m.isDirectStock)
+                              IconButton(
+                                tooltip: 'الوصفة',
+                                onPressed: () => unawaited(
+                                  showMobileRecipeEditorSheet(context, ref, m),
+                                ),
+                                icon: AppIcons.build(
+                                  AppIcons.flask,
+                                  size: 19,
+                                  color: (widget.state.recipesByMenuItem[m.id]?.isNotEmpty ?? false)
+                                      ? tokens.accent
+                                      : tokens.textSecondary,
+                                ),
+                              ),
+                            IconButton(
+                              onPressed: () => unawaited(_showEditor(existing: m)),
+                              icon: AppIcons.build(AppIcons.edit, size: 18),
+                            ),
+                          ],
                         ),
                       ),
                     );

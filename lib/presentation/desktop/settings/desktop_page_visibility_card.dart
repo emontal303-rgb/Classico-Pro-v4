@@ -79,90 +79,117 @@ class DesktopPageVisibilityCard extends ConsumerWidget {
           ),
           const SizedBox(height: 12),
           Wrap(
-            spacing: 12,
-            runSpacing: 12,
+            spacing: 10,
+            runSpacing: 10,
             children: _items.map((item) {
               final bool visible = !hiddenPages.contains(item.key);
-              void toggle(bool v) => ref
+              void toggle() => ref
                   .read(systemAdminProvider.notifier)
-                  .togglePageVisibility(item.key, v);
-              return MergeSemantics(
-                child: Semantics(
-                  label: '${item.label}، ${visible ? 'ظاهرة' : 'مخفية'}',
-                  toggled: visible,
+                  .togglePageVisibility(item.key, !visible);
+              return Semantics(
+                button: true,
+                label: '${item.label}، ${visible ? 'ظاهرة' : 'مخفية'}',
+                toggled: visible,
+                child: Tooltip(
+                  message: visible
+                      ? 'اضغط لإخفاء «${item.label}» من الهيدر'
+                      : 'اضغط لإظهار «${item.label}» في الهيدر',
                   child: Material(
-                    color: visible ? tokens.surfaceElevated : tokens.canvas,
+                    color: Colors.transparent,
                     borderRadius: BorderRadius.circular(12),
                     child: InkWell(
-                      onTap: canWrite ? () => toggle(!visible) : null,
+                      onTap: canWrite ? toggle : null,
                       borderRadius: BorderRadius.circular(12),
-                      child: Container(
-                        width: 224,
+                      child: AnimatedContainer(
+                        duration: const Duration(milliseconds: 180),
+                        curve: Curves.easeOutCubic,
                         padding: const EdgeInsetsDirectional.symmetric(
-                          horizontal: 12,
+                          horizontal: 14,
                           vertical: 10,
                         ),
                         decoration: BoxDecoration(
+                          color: visible
+                              ? tokens.accentSoft
+                              : tokens.canvas.withValues(alpha: 0.55),
                           borderRadius: BorderRadius.circular(12),
                           border: Border.all(
                             color: visible
-                                ? accentFg.withValues(alpha: 0.45)
+                                ? accentFg.withValues(alpha: 0.72)
                                 : tokens.borderSubtle,
+                            width: visible ? 1.4 : 1.0,
                           ),
+                          boxShadow: visible
+                              ? <BoxShadow>[
+                                  BoxShadow(
+                                    color: accentFg.withValues(alpha: 0.22),
+                                    blurRadius: 12,
+                                    spreadRadius: 0,
+                                  ),
+                                ]
+                              : null,
                         ),
                         child: Row(
+                          mainAxisSize: MainAxisSize.min,
                           children: <Widget>[
-                            ExcludeSemantics(
-                              child: Container(
-                                width: 38,
-                                height: 38,
-                                decoration: BoxDecoration(
-                                  color: visible
-                                      ? tokens.accentSoft
-                                      : tokens.surfaceHeader,
-                                  borderRadius: BorderRadius.circular(10),
-                                ),
-                                child: Center(
-                                  child: AppIcons.build(
-                                    item.icon,
-                                    size: 20,
-                                    color: visible ? accentFg : tokens.textMuted,
-                                  ),
+                            Container(
+                              width: 34,
+                              height: 34,
+                              decoration: BoxDecoration(
+                                color: visible
+                                    ? accentFg.withValues(alpha: 0.18)
+                                    : tokens.surfaceHeader,
+                                borderRadius: BorderRadius.circular(9),
+                              ),
+                              child: Center(
+                                child: AppIcons.build(
+                                  item.icon,
+                                  size: 19,
+                                  color: visible ? accentFg : tokens.textMuted,
                                 ),
                               ),
                             ),
                             const SizedBox(width: 10),
-                            Expanded(
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: <Widget>[
-                                  Text(
-                                    item.label,
-                                    maxLines: 1,
-                                    overflow: TextOverflow.ellipsis,
-                                    style: Theme.of(context).textTheme.labelLarge
-                                        ?.copyWith(
-                                          color: visible
-                                              ? tokens.textPrimary
-                                              : tokens.textMuted,
-                                        ),
-                                  ),
-                                  Text(
-                                    visible ? 'ظاهرة' : 'مخفية',
-                                    style: TextStyle(
-                                      fontSize: 12,
-                                      fontWeight: FontWeight.w600,
-                                      color: visible
-                                          ? tokens.success
-                                          : tokens.textMuted,
+                            Column(
+                              mainAxisSize: MainAxisSize.min,
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: <Widget>[
+                                Text(
+                                  item.label,
+                                  style: Theme.of(context).textTheme.labelLarge
+                                      ?.copyWith(
+                                        fontWeight: FontWeight.w800,
+                                        color: visible
+                                            ? tokens.textPrimary
+                                            : tokens.textMuted,
+                                      ),
+                                ),
+                                Row(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: <Widget>[
+                                    Container(
+                                      width: 6,
+                                      height: 6,
+                                      decoration: BoxDecoration(
+                                        shape: BoxShape.circle,
+                                        color: visible
+                                            ? tokens.success
+                                            : tokens.textMuted.withValues(alpha: 0.6),
+                                      ),
                                     ),
-                                  ),
-                                ],
-                              ),
-                            ),
-                            Switch(
-                              value: visible,
-                              onChanged: canWrite ? toggle : null,
+                                    const SizedBox(width: 5),
+                                    Text(
+                                      visible ? 'ظاهرة' : 'مخفية',
+                                      style: TextStyle(
+                                        fontSize: 11.5,
+                                        fontWeight: FontWeight.w700,
+                                        color: visible
+                                            ? tokens.success
+                                            : tokens.textMuted,
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ],
                             ),
                           ],
                         ),

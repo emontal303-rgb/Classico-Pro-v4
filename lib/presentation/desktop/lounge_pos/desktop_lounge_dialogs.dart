@@ -122,38 +122,85 @@ class _DesktopLoungeCheckoutDialogState
     final int total = widget.invoice.totalPiasters;
 
     return AlertDialog(
-      backgroundColor: tokens.surface,
-      title: Text('محاسبة — ${widget.invoice.invoice.tableLabel}'),
+      backgroundColor: tokens.surfaceElevated,
+      titlePadding: const EdgeInsetsDirectional.fromSTEB(24, 22, 24, 12),
+      contentPadding: const EdgeInsetsDirectional.fromSTEB(24, 6, 24, 18),
+      title: Row(
+        children: <Widget>[
+          Container(
+            width: 42,
+            height: 42,
+            decoration: BoxDecoration(
+              color: tokens.infoSoft,
+              borderRadius: BorderRadius.circular(12),
+            ),
+            child: Center(
+              child: AppIcons.build(AppIcons.loungeActive, size: 22, color: tokens.info),
+            ),
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: <Widget>[
+                Text(
+                  'محاسبة — ${widget.invoice.invoice.tableLabel}',
+                  style: Theme.of(context).textTheme.titleLarge?.copyWith(
+                    fontWeight: FontWeight.w800,
+                  ),
+                ),
+                Text(
+                  'تحصيل فاتورة الصالة وترحيل القيد',
+                  style: TextStyle(fontSize: 12, color: tokens.textSecondary),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
       content: SizedBox(
-        width: 490,
+        width: 510,
         child: SingleChildScrollView(
           child: Column(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: <Widget>[
-              Row(
-                children: <Widget>[
-                  Text(
-                    'إجمالي الفاتورة (${widget.invoice.items.length} صنف)',
-                    style: Theme.of(context).textTheme.titleMedium,
-                  ),
-                  const Spacer(),
-                  Directionality(
-                    textDirection: TextDirection.ltr,
-                    child: Text(
-                      Money.fromPiasters(total).formatEgp(),
-                      style: AppTypography.tabular(
-                        Theme.of(context).textTheme.titleLarge ??
-                            const TextStyle(fontSize: 18),
-                      ).copyWith(
-                        color: tokens.accent,
+              Container(
+                padding: const EdgeInsetsDirectional.symmetric(
+                  horizontal: 14,
+                  vertical: 12,
+                ),
+                decoration: BoxDecoration(
+                  color: tokens.infoSoft,
+                  borderRadius: BorderRadius.circular(12),
+                  border: Border.all(color: tokens.info.withValues(alpha: 0.35)),
+                ),
+                child: Row(
+                  children: <Widget>[
+                    Text(
+                      'إجمالي الفاتورة (${widget.invoice.items.length} صنف)',
+                      style: Theme.of(context).textTheme.titleMedium?.copyWith(
                         fontWeight: FontWeight.w800,
                       ),
                     ),
-                  ),
-                ],
+                    const Spacer(),
+                    Directionality(
+                      textDirection: TextDirection.ltr,
+                      child: Text(
+                        Money.fromPiasters(total).formatEgp(),
+                        style: AppTypography.tabular(
+                          Theme.of(context).textTheme.titleLarge ??
+                              const TextStyle(fontSize: 19),
+                        ).copyWith(
+                          color: tokens.info,
+                          fontWeight: FontWeight.w800,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
               ),
-              const SizedBox(height: 14),
+              const SizedBox(height: 16),
               DesktopPaymentSplitFields(
                 totalPiasters: total,
                 mode: _mode,

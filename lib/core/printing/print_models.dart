@@ -1,3 +1,5 @@
+import 'dart:typed_data';
+
 /// Paper width targets supported by the unified thermal print pipeline.
 enum ThermalPaperSize {
   mm58(widthMm: 58, dotsWidth: 384),
@@ -45,6 +47,7 @@ class ReceiptDocument {
     this.timeCostPiasters = 0,
     this.customerName,
     this.footerNote = 'شكراً لزيارتكم',
+    this.logoBytes,
   });
 
   final String businessName;
@@ -60,6 +63,7 @@ class ReceiptDocument {
   final String paymentMethodLabel;
   final String? customerName;
   final String footerNote;
+  final Uint8List? logoBytes;
 }
 
 /// Kitchen / Bar preparation ticket omitting prices unless requested.

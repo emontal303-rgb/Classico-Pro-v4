@@ -19,26 +19,29 @@ class DesktopToastHost extends ConsumerWidget {
 
     final DesktopDesignSystem ds = DesktopDesignSystem.of(context);
     return PositionedDirectional(
-      bottom: ds.statusBarHeight + 16,
+      bottom: ds.statusBarHeight + 18,
       start: 20,
-      child: ConstrainedBox(
-        constraints: const BoxConstraints(maxWidth: 420),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: toasts
-              .map(
-                (AppToast toast) => Padding(
-                  key: ValueKey<String>(toast.id),
-                  padding: const EdgeInsetsDirectional.only(top: 10),
-                  child: _DesktopToastCard(
-                    toast: toast,
-                    onDismiss: () =>
-                        ref.read(toastProvider.notifier).dismiss(toast.id),
+      end: 20,
+      child: Center(
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 460),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.center,
+            children: toasts
+                .map(
+                  (AppToast toast) => Padding(
+                    key: ValueKey<String>(toast.id),
+                    padding: const EdgeInsetsDirectional.only(top: 10),
+                    child: _DesktopToastCard(
+                      toast: toast,
+                      onDismiss: () =>
+                          ref.read(toastProvider.notifier).dismiss(toast.id),
+                    ),
                   ),
-                ),
-              )
-              .toList(growable: false),
+                )
+                .toList(growable: false),
+          ),
         ),
       ),
     );

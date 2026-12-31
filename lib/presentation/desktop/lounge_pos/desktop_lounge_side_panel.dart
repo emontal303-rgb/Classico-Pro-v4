@@ -80,7 +80,14 @@ class _DesktopLoungeSidePanelState
                   style: FilledButton.styleFrom(
                     backgroundColor: tokens.success,
                     foregroundColor: tokens.canvas,
-                    minimumSize: const Size.fromHeight(42),
+                    minimumSize: const Size.fromHeight(44),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(11),
+                    ),
+                    textStyle: const TextStyle(
+                      fontSize: 14,
+                      fontWeight: FontWeight.w800,
+                    ),
                   ),
                   onPressed: () => unawaited(
                     showDialog<void>(
@@ -91,11 +98,21 @@ class _DesktopLoungeSidePanelState
                       ),
                     ),
                   ),
-                  icon: AppIcons.build(AppIcons.check, size: 16, color: tokens.canvas),
+                  icon: Icon(Icons.check_circle_rounded, size: 20, color: tokens.canvas),
                   label: const Text('سداد وإنهاء الفاتورة'),
                 ),
                 const SizedBox(height: 8),
                 OutlinedButton.icon(
+                  style: OutlinedButton.styleFrom(
+                    backgroundColor: tokens.purpleSoft,
+                    foregroundColor: tokens.purple,
+                    side: BorderSide(color: tokens.purple.withValues(alpha: 0.45)),
+                    minimumSize: const Size.fromHeight(40),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(11),
+                    ),
+                    textStyle: const TextStyle(fontWeight: FontWeight.w800),
+                  ),
                   onPressed: () => unawaited(
                     showDesktopTransferLoungeToRoomDialog(
                       context: context,
@@ -104,7 +121,7 @@ class _DesktopLoungeSidePanelState
                       runningSessions: widget.state.runningSessions,
                     ),
                   ),
-                  icon: AppIcons.build(AppIcons.transfer, size: 15),
+                  icon: AppIcons.build(AppIcons.transfer, size: 17, color: tokens.purple),
                   label: const Text('ترحيل إلى جهاز نشط'),
                 ),
                 const SizedBox(height: 12),

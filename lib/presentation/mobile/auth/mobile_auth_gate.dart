@@ -29,6 +29,7 @@ class _MobileAuthGateState extends ConsumerState<MobileAuthGate> {
   final TextEditingController _pinCtrl = TextEditingController();
   bool _obscurePassword = true;
   bool _usePinTab = false;
+  bool _autoBiometricTried = false;
 
   @override
   void initState() {
@@ -36,6 +37,18 @@ class _MobileAuthGateState extends ConsumerState<MobileAuthGate> {
     Future<void>.microtask(() async {
       await ref.read(authProvider.notifier).hydrate();
       await ref.read(biometricAuthProvider.notifier).hydrate();
+      if (!mounted || _autoBiometricTried) return;
+      final BiometricAuthState bio = ref.read(biometricAuthProvider);
+      final AuthGateState auth = ref.read(authProvider);
+      if (!auth.needsSetup && bio.canPromptLogin) {
+        _autoBiometricTried = true;
+        final bool ok = await ref
+            .read(biometricAuthProvider.notifier)
+            .authenticate();
+        if (ok && bio.savedUserId != null && mounted) {
+          await ref.read(authProvider.notifier).loginWithBiometric(bio.savedUserId!);
+        }
+      }
     });
   }
 
@@ -91,14 +104,17 @@ class _MobileAuthGateState extends ConsumerState<MobileAuthGate> {
               const SizedBox(height: 12),
               Center(
                 child: ClipRRect(
-                  borderRadius: BorderRadius.circular(16),
+                  borderRadius: BorderRadius.circular(18),
                   child: Image.asset(
                     BrandAssets.appIconPath,
-                    width: 64,
-                    height: 64,
+                    width: 84,
+                    height: 84,
+                    fit: BoxFit.contain,
+                    filterQuality: FilterQuality.high,
+                    isAntiAlias: true,
                     errorBuilder: (_, _, _) => AppIcons.build(
                       AppIcons.monitoringActive,
-                      size: 44,
+                      size: 48,
                       color: tokens.accent,
                     ),
                   ),

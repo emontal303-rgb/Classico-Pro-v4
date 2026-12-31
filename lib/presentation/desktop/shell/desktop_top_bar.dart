@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:io';
 
 import 'package:classico_pro/app/app_providers.dart';
 import 'package:classico_pro/app/app_routes.dart';
@@ -8,6 +9,7 @@ import 'package:classico_pro/core/icons/brand_assets.dart';
 import 'package:classico_pro/core/operations/auth_controller.dart';
 import 'package:classico_pro/core/security/access_control_service.dart';
 import 'package:classico_pro/core/security/staff_session.dart';
+import 'package:classico_pro/core/settings/identity_pricing_controller.dart';
 import 'package:classico_pro/core/theme/app_tokens.dart';
 import 'package:classico_pro/core/ui_services/toast_service.dart';
 import 'package:classico_pro/presentation/desktop/auth/desktop_pin_switch_dialog.dart';
@@ -108,6 +110,8 @@ class _DesktopTopBarState extends ConsumerState<DesktopTopBar>
     final ThemeMode themeMode = ref.watch(themeModeProvider);
     final bool isDark = themeMode == ThemeMode.dark;
     final Set<String> hiddenPages = ref.watch(hiddenSystemPagesProvider);
+    final StaffSession? activeStaff = ref.watch(activeStaffSessionProvider);
+    final AccessControlService access = ref.watch(accessControlProvider);
 
     return Container(
       height: ds.topBarHeight,
@@ -121,13 +125,18 @@ class _DesktopTopBarState extends ConsumerState<DesktopTopBar>
           _BrandChip(tokens: tokens),
           const SizedBox(width: 8),
           Expanded(
-            child: SingleChildScrollView(
-              scrollDirection: Axis.horizontal,
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              alignment: AlignmentDirectional.centerStart,
               child: Row(
                 children: <Widget>[
                   for (int index = 0; index < AppRoutes.destinations.length; index++)
-                    if (AppRoutes.destinations[index].section == AppSection.settings ||
-                        !hiddenPages.contains(AppRoutes.destinations[index].section.name))
+                    if (AppRoutes.destinations[index].section == AppSection.settings
+                        ? (activeStaff == null || activeStaff.isAdmin || access.canView('settings'))
+                        : (!hiddenPages.contains(AppRoutes.destinations[index].section.name) &&
+                            (activeStaff == null ||
+                                activeStaff.isAdmin ||
+                                access.canView(AppRoutes.destinations[index].section.name))))
                       Padding(
                         padding: const EdgeInsetsDirectional.only(end: 4),
                         child: _DesktopNavTab(
@@ -211,49 +220,74 @@ class _DesktopTopBarState extends ConsumerState<DesktopTopBar>
   }
 }
 
-class _BrandChip extends StatelessWidget {
+class _BrandChip extends ConsumerWidget {
   const _BrandChip({required this.tokens});
 
   final AppTokens tokens;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
+    final IdentityPricingState identity = ref.watch(identityPricingProvider);
+    final StaffSession? staff = ref.watch(activeStaffSessionProvider);
+    final String displayName = identity.businessName.trim().isNotEmpty
+        ? identity.businessName.trim()
+        : (staff?.businessName ?? 'Classico Pro');
+    final File? customLogo =
+        identity.logoPath != null && File(identity.logoPath!).existsSync()
+            ? File(identity.logoPath!)
+            : null;
+    final Widget fallbackIcon = Container(
+      width: 28,
+      height: 28,
+      decoration: BoxDecoration(
+        color: tokens.accentSoft,
+        borderRadius: BorderRadius.circular(7),
+      ),
+      alignment: Alignment.center,
+      child: AppIcons.build(
+        AppIcons.monitoringActive,
+        size: 16,
+        color: tokens.accent,
+      ),
+    );
     return Row(
       mainAxisSize: MainAxisSize.min,
       children: <Widget>[
         ClipRRect(
           borderRadius: BorderRadius.circular(7),
-          child: Image.asset(
-            BrandAssets.appIconPath,
-            width: 26,
-            height: 26,
-            fit: BoxFit.cover,
-            errorBuilder: (BuildContext _, Object _, StackTrace? _) =>
-                Container(
-                  width: 26,
-                  height: 26,
-                  decoration: BoxDecoration(
-                    color: tokens.accentSoft,
-                    borderRadius: BorderRadius.circular(7),
-                  ),
-                  alignment: Alignment.center,
-                  child: AppIcons.build(
-                    AppIcons.monitoringActive,
-                    size: 16,
-                    color: tokens.accent,
-                  ),
+          child: customLogo != null
+              ? Image.file(
+                  customLogo,
+                  width: 30,
+                  height: 30,
+                  fit: BoxFit.contain,
+                  filterQuality: FilterQuality.high,
+                  isAntiAlias: true,
+                  errorBuilder: (BuildContext _, Object _, StackTrace? _) =>
+                      fallbackIcon,
+                )
+              : Image.asset(
+                  BrandAssets.appIconPath,
+                  width: 30,
+                  height: 30,
+                  fit: BoxFit.contain,
+                  filterQuality: FilterQuality.high,
+                  isAntiAlias: true,
+                  errorBuilder: (BuildContext _, Object _, StackTrace? _) =>
+                      fallbackIcon,
                 ),
-          ),
         ),
-        const SizedBox(width: 6),
-        Directionality(
-          textDirection: TextDirection.ltr,
+        const SizedBox(width: 7),
+        ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 140),
           child: Text(
-            'Classico Pro',
+            displayName,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
             style: Theme.of(context).textTheme.titleSmall?.copyWith(
               color: tokens.accent,
               fontWeight: FontWeight.w800,
-              fontSize: 13.5,
+              fontSize: 14,
               letterSpacing: -0.2,
             ),
           ),
@@ -309,18 +343,18 @@ class _DesktopNavTab extends StatelessWidget {
               children: <Widget>[
                 AppIcons.build(
                   isActive ? destination.activeIcon : destination.regularIcon,
-                  size: 16,
+                  size: 18,
                   color: foreground,
                 ),
-                const SizedBox(width: 5),
+                const SizedBox(width: 4),
                 Text(
                   destination.shortLabel,
                   maxLines: 1,
                   softWrap: false,
                   style: Theme.of(context).textTheme.labelMedium?.copyWith(
                     color: isActive ? activeColor : tokens.textPrimary,
-                    fontWeight: isActive ? FontWeight.w800 : FontWeight.w600,
-                    fontSize: 12,
+                    fontWeight: isActive ? FontWeight.w800 : FontWeight.w700,
+                    fontSize: 13,
                   ),
                 ),
               ],

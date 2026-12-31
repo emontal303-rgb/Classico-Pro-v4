@@ -3,7 +3,6 @@ import 'dart:async';
 import 'package:classico_pro/core/icons/app_icons.dart';
 import 'package:classico_pro/core/theme/app_tokens.dart';
 import 'package:classico_pro/core/theme/app_typography.dart';
-import 'package:classico_pro/core/ui_services/toast_service.dart';
 import 'package:classico_pro/core/updates/update_controller.dart';
 import 'package:classico_pro/core/updates/update_models.dart';
 import 'package:classico_pro/presentation/mobile/updates/mobile_update_prompt_sheet.dart';
@@ -42,26 +41,43 @@ class MobileUpdateBanner extends ConsumerWidget {
 
     return Semantics(
       liveRegion: true,
-      child: Material(
-        color: tokens.surface,
-        child: Container(
-          padding: const EdgeInsetsDirectional.fromSTEB(14, 10, 14, 8),
-          decoration: BoxDecoration(
-            color: bg,
-            border: Border(bottom: BorderSide(color: accent)),
-          ),
+      child: Container(
+        margin: const EdgeInsetsDirectional.fromSTEB(12, 6, 12, 6),
+        padding: const EdgeInsetsDirectional.fromSTEB(14, 12, 14, 10),
+        decoration: BoxDecoration(
+          color: tokens.surfaceElevated,
+          borderRadius: BorderRadius.circular(16),
+          border: Border.all(color: accent.withValues(alpha: 0.55), width: 1.2),
+          boxShadow: <BoxShadow>[
+            BoxShadow(
+              color: tokens.shadowSoft,
+              blurRadius: 18,
+              offset: const Offset(0, 6),
+            ),
+          ],
+        ),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: <Widget>[
             Row(
               children: <Widget>[
-                AppIcons.build(
-                  update.isForced ? AppIcons.shieldWarning : AppIcons.download,
-                  size: 18,
-                  color: accent,
+                Container(
+                  width: 34,
+                  height: 34,
+                  decoration: BoxDecoration(
+                    color: bg,
+                    shape: BoxShape.circle,
+                  ),
+                  child: Center(
+                    child: AppIcons.build(
+                      update.isForced ? AppIcons.shieldWarning : AppIcons.download,
+                      size: 18,
+                      color: accent,
+                    ),
+                  ),
                 ),
-                const SizedBox(width: 8),
+                const SizedBox(width: 10),
                 Expanded(
                   child: Text(
                     update.statusMessage ??
@@ -70,7 +86,7 @@ class MobileUpdateBanner extends ConsumerWidget {
                     overflow: TextOverflow.ellipsis,
                     style: TextStyle(
                       color: tokens.textPrimary,
-                      fontWeight: FontWeight.w700,
+                      fontWeight: FontWeight.w800,
                       fontSize: 13,
                     ),
                   ),
@@ -78,16 +94,20 @@ class MobileUpdateBanner extends ConsumerWidget {
               ],
             ),
             if (update.phase == UpdatePhase.downloading) ...<Widget>[
-              const SizedBox(height: 6),
-              LinearProgressIndicator(
-                value: update.progress,
-                semanticsLabel: 'تقدم تنزيل التحديث',
-                semanticsValue: update.progress == null
-                    ? null
-                    : '${(update.progress! * 100).round()}%',
+              const SizedBox(height: 8),
+              ClipRRect(
+                borderRadius: BorderRadius.circular(6),
+                child: LinearProgressIndicator(
+                  value: update.progress,
+                  minHeight: 6,
+                  semanticsLabel: 'تقدم تنزيل التحديث',
+                  semanticsValue: update.progress == null
+                      ? null
+                      : '${(update.progress! * 100).round()}%',
+                ),
               ),
             ],
-            const SizedBox(height: 6),
+            const SizedBox(height: 8),
             Wrap(
               spacing: 8,
               runSpacing: 6,
@@ -106,18 +126,8 @@ class MobileUpdateBanner extends ConsumerWidget {
                   ConstrainedBox(
                     constraints: const BoxConstraints(minHeight: 48),
                     child: FilledButton(
-                      onPressed: () async {
-                        final UpdateInstallOutcome outcome = await ref
-                            .read(updateProvider.notifier)
-                            .installNow();
-                        if (!context.mounted) return;
-                        if (outcome ==
-                            UpdateInstallOutcome.deferredActiveSessions) {
-                          ref.read(toastProvider.notifier).warning(
-                            'توجد جلسات نشطة — تم تأجيل التثبيت لما بعد الوردية.',
-                          );
-                        }
-                      },
+                      onPressed: () =>
+                          unawaited(runMobileInstallWithConfirm(context, ref)),
                       child: const Text('تثبيت الآن'),
                     ),
                   ),
@@ -147,10 +157,10 @@ class MobileUpdateBanner extends ConsumerWidget {
                   ConstrainedBox(
                     constraints: const BoxConstraints(minHeight: 48),
                     child: TextButton(
-                      style: TextButton.styleFrom(foregroundColor: accent),
+                      style: TextButton.styleFrom(foregroundColor: tokens.textSecondary),
                       onPressed: () =>
                           ref.read(updateProvider.notifier).deferAfterShift(),
-                      child: const Text('لاحقاً بعد الوردية'),
+                      child: const Text('لاحقاً'),
                     ),
                   ),
               ],
@@ -158,7 +168,6 @@ class MobileUpdateBanner extends ConsumerWidget {
           ],
         ),
       ),
-    ),
     );
   }
 }
@@ -275,17 +284,7 @@ class MobileUpdateCard extends ConsumerWidget {
                   child: FilledButton(
                     onPressed: busy
                         ? null
-                        : () async {
-                            final UpdateInstallOutcome res = await ref
-                                .read(updateProvider.notifier)
-                                .installNow();
-                            if (!context.mounted) return;
-                            if (res == UpdateInstallOutcome.deferredActiveSessions) {
-                              ref.read(toastProvider.notifier).warning(
-                                'توجد جلسات أو فواتير صالة مفتوحة — تم التأجيل لما بعد الوردية.',
-                              );
-                            }
-                          },
+                        : () => unawaited(runMobileInstallWithConfirm(context, ref)),
                     child: const Text('تثبيت الآن'),
                   ),
                 ),

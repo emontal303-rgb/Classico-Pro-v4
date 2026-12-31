@@ -125,6 +125,43 @@ class _MobileLoungeViewState extends ConsumerState<MobileLoungeView> {
                               ),
                             ),
                           ),
+                          IconButton(
+                            tooltip: 'حذف الفاتورة',
+                            constraints: BoxConstraints(
+                              minWidth: ms.minTouchTarget,
+                              minHeight: ms.minTouchTarget,
+                            ),
+                            onPressed: () async {
+                              final bool ok = await ref
+                                  .read(queuedDialogProvider.notifier)
+                                  .showConfirm(
+                                    title: 'حذف فاتورة الصالة',
+                                    message: 'هل تريد حذف «${vm.invoice.tableLabel}»؟',
+                                    tone: DialogTone.danger,
+                                    confirmLabel: 'حذف',
+                                  );
+                              if (!ok || !mounted) return;
+                              try {
+                                await ref
+                                    .read(loungePosProvider.notifier)
+                                    .deleteOpenInvoice(vm.invoice.id);
+                                if (mounted) {
+                                  ref
+                                      .read(toastProvider.notifier)
+                                      .success('تم حذف الفاتورة.');
+                                }
+                              } on Exception catch (e) {
+                                if (mounted) {
+                                  ref.read(toastProvider.notifier).error('$e');
+                                }
+                              }
+                            },
+                            icon: AppIcons.build(
+                              AppIcons.delete,
+                              size: 20,
+                              color: tokens.danger,
+                            ),
+                          ),
                         ],
                       ),
                       const SizedBox(height: 4),

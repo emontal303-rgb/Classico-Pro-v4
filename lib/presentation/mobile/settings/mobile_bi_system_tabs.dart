@@ -7,6 +7,7 @@ import 'package:classico_pro/core/settings/system_admin_controller.dart';
 import 'package:classico_pro/core/theme/app_tokens.dart';
 import 'package:classico_pro/core/theme/app_typography.dart';
 import 'package:classico_pro/presentation/mobile/settings/mobile_backups_panel.dart';
+import 'package:classico_pro/presentation/mobile/settings/mobile_bi_trend_chart.dart';
 import 'package:classico_pro/presentation/mobile/settings/mobile_identity_card.dart';
 import 'package:classico_pro/presentation/mobile/settings/mobile_import_backup_button.dart';
 import 'package:classico_pro/presentation/mobile/updates/mobile_update_banner.dart';
@@ -98,6 +99,46 @@ class _MobileAnalyticsTabState extends ConsumerState<MobileAnalyticsTab> {
                       ],
                     ),
                   ),
+          ),
+        ),
+        const SizedBox(height: 10),
+        _Card(
+          title: snap.peakHourLabel == null
+              ? 'أكثر الساعات ازدحاماً (12 ساعة)'
+              : 'أكثر الساعات ازدحاماً (الذروة: ${snap.peakHourLabel})',
+          child: SizedBox(
+            height: 180,
+            child: MobileBiTrendChart(
+              items: snap.peakHours,
+              primaryColor: tokens.info,
+              interval: 4,
+            ),
+          ),
+        ),
+        const SizedBox(height: 10),
+        _Card(
+          title: 'الأجهزة مقابل الصالة (آخر 14 يوماً)',
+          child: SizedBox(
+            height: 180,
+            child: MobileBiTrendChart(
+              items: snap.psVsLounge14d,
+              primaryColor: tokens.isDark ? tokens.accent : tokens.accentStrong,
+              secondaryColor: tokens.purple,
+              interval: 3,
+            ),
+          ),
+        ),
+        const SizedBox(height: 10),
+        _Card(
+          title: 'الدخل مقابل المصروفات (آخر 14 يوماً)',
+          child: SizedBox(
+            height: 180,
+            child: MobileBiTrendChart(
+              items: snap.incomeVsExpenses14d,
+              primaryColor: tokens.success,
+              secondaryColor: tokens.danger,
+              interval: 3,
+            ),
           ),
         ),
         const SizedBox(height: 10),

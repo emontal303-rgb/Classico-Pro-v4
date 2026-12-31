@@ -1,6 +1,7 @@
 import 'package:classico_pro/core/accounting/business_clock.dart';
 import 'package:classico_pro/core/accounting/ledger_account_codes.dart';
 import 'package:classico_pro/core/database/app_database.dart';
+import 'package:classico_pro/core/settings/analytics_extra_queries.dart';
 import 'package:classico_pro/core/settings/analytics_item_queries.dart';
 import 'package:classico_pro/core/settings/analytics_models.dart';
 import 'package:drift/drift.dart';
@@ -35,6 +36,10 @@ class AnalyticsService {
     final days14 = await _loadIncomeVsExpenses14d(tenantId, branchId);
     final debt = await _loadDebtAnalysis(tenantId, fromUtc, toUtc);
     final months12 = await _loadMonthlyProfits12m(tenantId, branchId);
+    final devices = await loadBiDevicesUsage(db, tenantId, fromTs, toTs, branchId);
+    final weekdays = await loadBiWeekdaySales(db, tenantId, fromIso, toIso, branchId);
+    final psVsLounge = await loadBiPsVsLounge14d(db, tenantId, branchId);
+    final margins = await loadBiItemMargins(db, tenantId);
 
     final String? itemTarget = selectedItemName ??
         (items.allNames.isNotEmpty ? items.allNames.first : null);
@@ -60,6 +65,10 @@ class AnalyticsService {
       debtRemainingPiasters: debt.remaining,
       top5Debtors: debt.top5,
       monthlyProfits12m: months12,
+      deviceUsage: devices,
+      weekdaySales: weekdays,
+      psVsLounge14d: psVsLounge,
+      itemMargins: margins,
       elapsedMs: sw.elapsedMilliseconds,
     );
   }

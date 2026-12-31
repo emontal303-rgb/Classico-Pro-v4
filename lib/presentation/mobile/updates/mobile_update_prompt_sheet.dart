@@ -1,10 +1,96 @@
 import 'package:classico_pro/core/icons/app_icons.dart';
 import 'package:classico_pro/core/theme/app_tokens.dart';
 import 'package:classico_pro/core/theme/app_typography.dart';
+import 'package:classico_pro/core/ui_services/toast_service.dart';
 import 'package:classico_pro/core/updates/update_controller.dart';
 import 'package:classico_pro/core/updates/update_models.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+/// Runs update installation safely on Android. When active sessions or open
+/// lounge invoices exist, opens a touch-friendly confirmation sheet explaining
+/// that WAL flush + pre-update snapshot keep all live timers and orders intact.
+Future<void> runMobileInstallWithConfirm(
+  BuildContext context,
+  WidgetRef ref,
+) async {
+  final UpdateInstallOutcome outcome = await ref
+      .read(updateProvider.notifier)
+      .installNow(forceWhileActive: false);
+  if (!context.mounted) return;
+  if (outcome == UpdateInstallOutcome.failed) {
+    ref.read(toastProvider.notifier).error(
+      ref.read(updateProvider).errorMessage ?? 'تعذر تشغيل المثبّت.',
+    );
+    return;
+  }
+  if (outcome != UpdateInstallOutcome.deferredActiveSessions) return;
+
+  final int count = ref.read(updateProvider).activeSessionsCount;
+  final AppTokens t = AppTokens.of(context);
+  final bool? confirmed = await showModalBottomSheet<bool>(
+    context: context,
+    showDragHandle: true,
+    backgroundColor: t.surfaceElevated,
+    builder: (BuildContext ctx) => SafeArea(
+      top: false,
+      child: Padding(
+        padding: const EdgeInsetsDirectional.fromSTEB(20, 8, 20, 20),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: <Widget>[
+            Row(
+              children: <Widget>[
+                AppIcons.build(AppIcons.shieldWarning, size: 22, color: t.warning),
+                const SizedBox(width: 8),
+                const Expanded(
+                  child: Text(
+                    'حفظ المعاملات المفتوحة والتحديث؟',
+                    style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800),
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 10),
+            Text(
+              'يوجد حالياً $count جلسة/فاتورة مفتوحة.\n'
+              'سيتم حفظ جميع البيانات وتفريغ سجل SQLite (WAL) وأخذ نسخة أمان تلقائية '
+              'قبل التثبيت، وستستمر عدادات الأجهزة والفواتير المفتوحة من نفس اللحظة بعد إعادة الفتح.',
+            ),
+            const SizedBox(height: 16),
+            SizedBox(
+              height: 50,
+              child: FilledButton.icon(
+                onPressed: () => Navigator.of(ctx).pop(true),
+                icon: AppIcons.build(AppIcons.check, size: 18, color: t.onAccent),
+                label: const Text('حفظ وتثبيت الآن'),
+              ),
+            ),
+            const SizedBox(height: 8),
+            SizedBox(
+              height: 48,
+              child: OutlinedButton(
+                onPressed: () => Navigator.of(ctx).pop(false),
+                child: const Text('لاحقاً'),
+              ),
+            ),
+          ],
+        ),
+      ),
+    ),
+  );
+  if (confirmed != true || !context.mounted) return;
+  final UpdateInstallOutcome forced = await ref
+      .read(updateProvider.notifier)
+      .installNow(forceWhileActive: true);
+  if (!context.mounted) return;
+  if (forced == UpdateInstallOutcome.failed) {
+    ref.read(toastProvider.notifier).error(
+      ref.read(updateProvider).errorMessage ?? 'تعذر تشغيل المثبّت.',
+    );
+  }
+}
 
 /// Touch-first Android update prompt Bottom Sheet (`>= 48dp` actions)
 /// showing version transition, release notes, download progress, and safe
@@ -125,7 +211,7 @@ class MobileUpdatePromptSheet extends ConsumerWidget {
                       borderRadius: BorderRadius.circular(12),
                     ),
                     child: Text(
-                      'يوجد ${update.activeSessionsCount} جلسة/فاتورة مفتوحة — يمكنك التأجيل لما بعد الوردية.',
+                      'يوجد ${update.activeSessionsCount} جلسة/فاتورة مفتوحة — سيتم حفظها تلقائياً ومتابعة العدادات بعد التحديث.',
                       style: TextStyle(color: t.warning, fontWeight: FontWeight.w700, fontSize: 12.5),
                     ),
                   ),
@@ -159,7 +245,7 @@ class MobileUpdatePromptSheet extends ConsumerWidget {
                         ? null
                         : () async {
                             if (ready) {
-                              await ref.read(updateProvider.notifier).installNow();
+                              await runMobileInstallWithConfirm(context, ref);
                             } else {
                               await ref.read(updateProvider.notifier).downloadAvailable();
                             }

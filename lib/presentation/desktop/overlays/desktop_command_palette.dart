@@ -77,6 +77,16 @@ class _DesktopCommandPaletteState extends ConsumerState<DesktopCommandPalette> {
           },
         ),
       DesktopPaletteAction(
+        title: 'اليومية وتقفيل الوردية (Z-Report)',
+        subtitle: 'فتح شاشة اليومية وجرد الدرج ومراجعة حركات الوردية',
+        icon: AppIcons.notebook,
+        trailingLabel: 'يومية',
+        onSelect: () {
+          widget.onNavigate(AppRoutes.settings);
+          _close();
+        },
+      ),
+      DesktopPaletteAction(
         title: 'تبديل الوضع الليلي / النهاري',
         subtitle: 'تغيير المظهر بين Gaming Lounge Dark و Daylight Light',
         icon: AppIcons.sun,

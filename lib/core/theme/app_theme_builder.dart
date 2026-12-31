@@ -66,13 +66,17 @@ ThemeData buildAppTheme({
       space: 1,
     ),
     dialogTheme: DialogThemeData(
-      backgroundColor: tokens.surface,
+      backgroundColor: tokens.surfaceElevated,
       surfaceTintColor: Colors.transparent,
+      elevation: 16,
+      shadowColor: tokens.shadowSoft,
+      insetPadding: const EdgeInsets.symmetric(horizontal: 28, vertical: 24),
+      actionsPadding: const EdgeInsetsDirectional.fromSTEB(24, 8, 24, 20),
       shape: RoundedRectangleBorder(
-        borderRadius: cardShapeRadius,
+        borderRadius: BorderRadius.circular(cardShapeRadius.topLeft.x + 6),
         side: BorderSide(color: tokens.borderStrong),
       ),
-      titleTextStyle: textTheme.titleLarge,
+      titleTextStyle: textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w800),
       contentTextStyle: textTheme.bodyMedium,
     ),
     bottomSheetTheme: BottomSheetThemeData(

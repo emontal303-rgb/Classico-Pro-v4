@@ -55,6 +55,17 @@ abstract final class BwPdfBuilder {
           child: pw.Column(
             crossAxisAlignment: pw.CrossAxisAlignment.stretch,
             children: <pw.Widget>[
+              if (doc.logoBytes != null && doc.logoBytes!.isNotEmpty) ...<pw.Widget>[
+                pw.Center(
+                  child: pw.Image(
+                    pw.MemoryImage(doc.logoBytes!),
+                    width: paperSize == ThermalPaperSize.mm58 ? 34 : 42,
+                    height: paperSize == ThermalPaperSize.mm58 ? 34 : 42,
+                    fit: pw.BoxFit.contain,
+                  ),
+                ),
+                pw.SizedBox(height: 4),
+              ],
               pw.Center(
                 child: pw.Text(
                   doc.businessName,

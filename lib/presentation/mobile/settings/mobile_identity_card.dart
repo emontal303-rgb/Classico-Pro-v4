@@ -1,4 +1,7 @@
+import 'dart:io';
+
 import 'package:classico_pro/core/icons/app_icons.dart';
+import 'package:classico_pro/core/icons/brand_assets.dart';
 import 'package:classico_pro/core/security/biometric_auth_service.dart';
 import 'package:classico_pro/core/security/staff_session.dart';
 import 'package:classico_pro/core/settings/identity_pricing_controller.dart';
@@ -41,6 +44,11 @@ class _MobileIdentityCardState extends ConsumerState<MobileIdentityCard> {
   Widget build(BuildContext context) {
     final AppTokens tokens = AppTokens.of(context);
     final Color accentFg = tokens.isDark ? tokens.accent : tokens.accentStrong;
+    final IdentityPricingState identity = ref.watch(identityPricingProvider);
+    final File? logoFile =
+        identity.logoPath != null && File(identity.logoPath!).existsSync()
+            ? File(identity.logoPath!)
+            : null;
     return Container(
       margin: const EdgeInsetsDirectional.only(bottom: 12),
       padding: const EdgeInsetsDirectional.all(14),
@@ -57,8 +65,80 @@ class _MobileIdentityCardState extends ConsumerState<MobileIdentityCard> {
               AppIcons.build(AppIcons.palette, size: 19, color: accentFg),
               const SizedBox(width: 8),
               const Text(
-                'هوية النشاط التجاري',
+                'هوية النشاط التجاري والشعار',
                 style: TextStyle(fontWeight: FontWeight.w800),
+              ),
+            ],
+          ),
+          const SizedBox(height: 10),
+          Row(
+            children: <Widget>[
+              Container(
+                width: 60,
+                height: 60,
+                decoration: BoxDecoration(
+                  color: tokens.surfaceElevated,
+                  borderRadius: BorderRadius.circular(12),
+                  border: Border.all(color: tokens.borderSubtle),
+                ),
+                clipBehavior: Clip.antiAlias,
+                child: logoFile != null
+                    ? Image.file(logoFile, fit: BoxFit.cover)
+                    : Image.asset(BrandAssets.appIconPath, fit: BoxFit.cover),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Wrap(
+                  spacing: 8,
+                  runSpacing: 8,
+                  children: <Widget>[
+                    SizedBox(
+                      height: 48,
+                      child: OutlinedButton.icon(
+                        onPressed: widget.canEdit
+                            ? () async {
+                                final String? err = await ref
+                                    .read(identityPricingProvider.notifier)
+                                    .pickAndImportLogo();
+                                if (!mounted) return;
+                                if (err != null) {
+                                  ref.read(toastProvider.notifier).error(err);
+                                } else if (ref.read(identityPricingProvider).logoPath != null) {
+                                  ref.read(toastProvider.notifier).success(
+                                    'تم تطبيق الشعار الجديد على البرنامج والفواتير.',
+                                  );
+                                }
+                              }
+                            : null,
+                        icon: AppIcons.build(AppIcons.upload, size: 16),
+                        label: const Text('اختيار شعار'),
+                      ),
+                    ),
+                    if (logoFile != null)
+                      SizedBox(
+                        height: 48,
+                        child: TextButton.icon(
+                          onPressed: widget.canEdit
+                              ? () async {
+                                  final String? err = await ref
+                                      .read(identityPricingProvider.notifier)
+                                      .resetLogoToDefault();
+                                  if (!mounted) return;
+                                  if (err != null) {
+                                    ref.read(toastProvider.notifier).error(err);
+                                  } else {
+                                    ref.read(toastProvider.notifier).success(
+                                      'تمت العودة إلى الشعار الافتراضي.',
+                                    );
+                                  }
+                                }
+                              : null,
+                          icon: AppIcons.build(AppIcons.refresh, size: 16),
+                          label: const Text('الافتراضي'),
+                        ),
+                      ),
+                  ],
+                ),
               ),
             ],
           ),
