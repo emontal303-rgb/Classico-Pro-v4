@@ -1,5 +1,6 @@
 import 'package:classico_pro/core/accounting/money.dart';
 import 'package:classico_pro/core/database/app_database.dart';
+import 'package:classico_pro/core/icons/app_icons.dart';
 import 'package:classico_pro/core/theme/app_tokens.dart';
 import 'package:classico_pro/core/theme/app_typography.dart';
 import 'package:classico_pro/core/transfers/transfer_models.dart';
@@ -9,6 +10,9 @@ enum PaymentModeOption { cash, instapay, wallet, credit, split }
 
 /// Reusable Windows Desktop payment-method & split-payment control
 /// (strictly inside `presentation/desktop/`).
+///
+/// Layout: Row 1 has 4 equal-width buttons (`نقدي`, `إنستاباي`, `محفظة كاش`,
+/// `مختلط` in distinct purple), and Row 2 has a full-width red `آجل` button.
 class DesktopPaymentSplitFields extends StatelessWidget {
   const DesktopPaymentSplitFields({
     super.key,
@@ -89,40 +93,74 @@ class DesktopPaymentSplitFields extends StatelessWidget {
     final int diff = currentSplit == null
         ? totalPiasters
         : totalPiasters - currentSplit.totalPiasters;
+    final Color accentFg = tokens.isDark ? tokens.accent : tokens.accentStrong;
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: <Widget>[
-        Wrap(
-          spacing: 6,
-          runSpacing: 6,
+        Row(
           children: <Widget>[
-            _ModeChip(
-              label: 'كاش',
-              selected: mode == PaymentModeOption.cash,
-              onTap: () => onModeChanged(PaymentModeOption.cash),
+            Expanded(
+              child: _PaymentMethodButton(
+                label: 'نقدي',
+                icon: AppIcons.money,
+                selected: mode == PaymentModeOption.cash,
+                activeFg: accentFg,
+                activeBg: tokens.accentSoft,
+                activeBorder: tokens.accent,
+                onTap: () => onModeChanged(PaymentModeOption.cash),
+              ),
             ),
-            _ModeChip(
-              label: 'إنستاباي',
-              selected: mode == PaymentModeOption.instapay,
-              onTap: () => onModeChanged(PaymentModeOption.instapay),
+            const SizedBox(width: 6),
+            Expanded(
+              child: _PaymentMethodButton(
+                label: 'إنستاباي',
+                icon: AppIcons.bank,
+                selected: mode == PaymentModeOption.instapay,
+                activeFg: accentFg,
+                activeBg: tokens.accentSoft,
+                activeBorder: tokens.accent,
+                onTap: () => onModeChanged(PaymentModeOption.instapay),
+              ),
             ),
-            _ModeChip(
-              label: 'محفظة',
-              selected: mode == PaymentModeOption.wallet,
-              onTap: () => onModeChanged(PaymentModeOption.wallet),
+            const SizedBox(width: 6),
+            Expanded(
+              child: _PaymentMethodButton(
+                label: 'محفظة كاش',
+                icon: AppIcons.wallet,
+                selected: mode == PaymentModeOption.wallet,
+                activeFg: accentFg,
+                activeBg: tokens.accentSoft,
+                activeBorder: tokens.accent,
+                onTap: () => onModeChanged(PaymentModeOption.wallet),
+              ),
             ),
-            _ModeChip(
-              label: 'آجل',
-              selected: mode == PaymentModeOption.credit,
-              onTap: () => onModeChanged(PaymentModeOption.credit),
-            ),
-            _ModeChip(
-              label: 'دفع مختلط',
-              selected: mode == PaymentModeOption.split,
-              onTap: () => onModeChanged(PaymentModeOption.split),
+            const SizedBox(width: 6),
+            Expanded(
+              child: _PaymentMethodButton(
+                label: 'مختلط',
+                icon: AppIcons.sliders,
+                selected: mode == PaymentModeOption.split,
+                activeFg: tokens.purple,
+                activeBg: tokens.purpleSoft,
+                activeBorder: tokens.purple,
+                tintedWhenIdle: true,
+                onTap: () => onModeChanged(PaymentModeOption.split),
+              ),
             ),
           ],
+        ),
+        const SizedBox(height: 8),
+        _PaymentMethodButton(
+          label: 'آجل (على حساب عميل)',
+          icon: AppIcons.creditCard,
+          selected: mode == PaymentModeOption.credit,
+          activeFg: tokens.danger,
+          activeBg: tokens.dangerSoft,
+          activeBorder: tokens.danger,
+          tintedWhenIdle: true,
+          fullWidth: true,
+          onTap: () => onModeChanged(PaymentModeOption.credit),
         ),
         if (mode == PaymentModeOption.split) ...<Widget>[
           const SizedBox(height: 10),
@@ -130,7 +168,7 @@ class DesktopPaymentSplitFields extends StatelessWidget {
             children: <Widget>[
               Expanded(
                 child: _MoneyField(
-                  label: 'كاش (ج)',
+                  label: 'نقدي (ج)',
                   controller: cashController,
                   onChanged: (_) => onSplitChanged(),
                 ),
@@ -150,7 +188,7 @@ class DesktopPaymentSplitFields extends StatelessWidget {
             children: <Widget>[
               Expanded(
                 child: _MoneyField(
-                  label: 'محفظة (ج)',
+                  label: 'محفظة كاش (ج)',
                   controller: walletController,
                   onChanged: (_) => onSplitChanged(),
                 ),
@@ -203,29 +241,82 @@ class DesktopPaymentSplitFields extends StatelessWidget {
   }
 }
 
-class _ModeChip extends StatelessWidget {
-  const _ModeChip({
+class _PaymentMethodButton extends StatelessWidget {
+  const _PaymentMethodButton({
     required this.label,
+    required this.icon,
     required this.selected,
+    required this.activeFg,
+    required this.activeBg,
+    required this.activeBorder,
     required this.onTap,
+    this.tintedWhenIdle = false,
+    this.fullWidth = false,
   });
 
   final String label;
+  final AppIcon icon;
   final bool selected;
+  final Color activeFg;
+  final Color activeBg;
+  final Color activeBorder;
   final VoidCallback onTap;
+  final bool tintedWhenIdle;
+  final bool fullWidth;
 
   @override
   Widget build(BuildContext context) {
     final AppTokens tokens = AppTokens.of(context);
-    return ChoiceChip(
-      label: Text(label),
-      selected: selected,
-      onSelected: (_) => onTap(),
-      selectedColor: tokens.accentSoft,
-      labelStyle: TextStyle(
-        color: selected ? tokens.accent : tokens.textPrimary,
-        fontWeight: selected ? FontWeight.w800 : FontWeight.w600,
-        fontSize: 12,
+    final Color bg = selected
+        ? activeBg
+        : (tintedWhenIdle ? activeBg.withValues(alpha: 0.45) : tokens.surface);
+    final Color border = selected
+        ? activeBorder
+        : (tintedWhenIdle ? activeBorder.withValues(alpha: 0.45) : tokens.borderSubtle);
+    final Color fg = selected
+        ? activeFg
+        : (tintedWhenIdle ? activeFg : tokens.textPrimary);
+
+    return Material(
+      color: bg,
+      borderRadius: BorderRadius.circular(10),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(10),
+        onTap: onTap,
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 140),
+          height: fullWidth ? 40 : 42,
+          padding: const EdgeInsetsDirectional.symmetric(horizontal: 10),
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(10),
+            border: Border.all(color: border, width: selected ? 1.6 : 1),
+          ),
+          child: Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: <Widget>[
+              AppIcons.build(icon, size: 16, color: fg),
+              const SizedBox(width: 6),
+              Flexible(
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: Text(
+                    label,
+                    maxLines: 1,
+                    style: TextStyle(
+                      color: fg,
+                      fontWeight: selected ? FontWeight.w800 : FontWeight.w700,
+                      fontSize: fullWidth ? 13 : 12.5,
+                    ),
+                  ),
+                ),
+              ),
+              if (selected) ...<Widget>[
+                const SizedBox(width: 4),
+                AppIcons.build(AppIcons.check, size: 14, color: fg),
+              ],
+            ],
+          ),
+        ),
       ),
     );
   }

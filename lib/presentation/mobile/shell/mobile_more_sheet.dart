@@ -90,7 +90,10 @@ class MobileMoreSheet extends ConsumerWidget {
                 },
               ),
             ),
-            for (final AppDestination d in AppRoutes.mobileSecondary)
+            for (final AppDestination d in <AppDestination>[
+              ...AppRoutes.mobileSecondary.where((x) => x.section == AppSection.menu),
+              ...AppRoutes.mobileSecondary.where((x) => x.section != AppSection.menu),
+            ])
               if (d.section != AppSection.gamepad &&
                   ((d.section == AppSection.settings &&
                           (ref.watch(activeStaffSessionProvider) == null ||

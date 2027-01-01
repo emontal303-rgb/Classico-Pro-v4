@@ -13,7 +13,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
-  test('catalogs expose exact 15 smart menu categories and 9 expense categories', () {
+  test('catalogs expose exact 15 smart menu categories and 10 expense UI categories (9 DB)', () {
     expect(MenuCategoryCatalog.categories.length, 15);
     expect(MenuCategoryCatalog.inferKeyFromName('قهوة تركي محوج'), 'coffee');
     expect(MenuCategoryCatalog.inferKeyFromName('بيبسي كانز'), 'cans');
@@ -31,6 +31,7 @@ void main() {
         'electricity',
         'gas',
         'water',
+        'internet',
         'rent',
         'spare_parts',
         'maintenance',
@@ -38,6 +39,25 @@ void main() {
         'other',
       ],
     );
+    expect(
+      ExpenseCategoryCatalog.categories.map((c) => c.storageCategory).toSet(),
+      const <String>{
+        'goods',
+        'electricity',
+        'gas',
+        'water',
+        'rent',
+        'spare_parts',
+        'maintenance',
+        'petty',
+        'other',
+      },
+    );
+    expect(
+      ExpenseCategoryCatalog.resolveForExpense('other', '[إنترنت] فاتورة').key,
+      'internet',
+    );
+    expect(ExpenseCategoryCatalog.displayNotes('[إنترنت] فاتورة'), 'فاتورة');
   });
 
   test('First-Run setup, PBKDF2 login, Quick PIN switch, and fail-closed logout', () async {

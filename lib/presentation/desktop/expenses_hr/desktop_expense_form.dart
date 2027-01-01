@@ -174,12 +174,22 @@ class _DesktopExpenseFormCardState
                   isDense: true,
                   decoration: const InputDecoration(labelText: 'الفئة'),
                   items: ExpenseCategoryCatalog.categories
-                      .map(
-                        (ExpenseCategoryDef c) => DropdownMenuItem<String>(
+                      .map((ExpenseCategoryDef c) {
+                        final (Color fg, _) =
+                            ExpenseCategoryCatalog.badgeColors(tokens, c.key);
+                        return DropdownMenuItem<String>(
                           value: c.key,
-                          child: Text(c.label, overflow: TextOverflow.ellipsis),
-                        ),
-                      )
+                          child: Row(
+                            children: <Widget>[
+                              AppIcons.build(c.icon, size: 16, color: fg),
+                              const SizedBox(width: 8),
+                              Flexible(
+                                child: Text(c.label, overflow: TextOverflow.ellipsis),
+                              ),
+                            ],
+                          ),
+                        );
+                      })
                       .toList(growable: false),
                   onChanged: (String? v) {
                     if (v != null) setState(() => _category = v);
@@ -205,9 +215,9 @@ class _DesktopExpenseFormCardState
                   isDense: true,
                   decoration: const InputDecoration(labelText: 'الصرف من'),
                   items: const <DropdownMenuItem<String>>[
-                    DropdownMenuItem<String>(value: 'cash', child: Text('كاش')),
+                    DropdownMenuItem<String>(value: 'cash', child: Text('نقدي')),
                     DropdownMenuItem<String>(value: 'instapay', child: Text('إنستاباي')),
-                    DropdownMenuItem<String>(value: 'wallet', child: Text('محفظة')),
+                    DropdownMenuItem<String>(value: 'wallet', child: Text('محفظة كاش')),
                   ],
                   onChanged: (String? v) {
                     if (v != null) setState(() => _paymentMethod = v);

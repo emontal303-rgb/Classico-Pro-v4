@@ -10,7 +10,11 @@ typedef AppIcon = Object;
 ///
 /// Kept lean: add additional module icons in the Sprint that uses them.
 abstract final class AppIcons {
-  // Primary 8 module destinations.
+  // Primary 9 module destinations.
+  static const IconData homeRegular = PhosphorIconsRegular.squaresFour;
+  static const PhosphorDuotoneIconData homeActive =
+      PhosphorIconsDuotone.squaresFour;
+
   static const IconData monitoringRegular = PhosphorIconsRegular.gameController;
   static const PhosphorDuotoneIconData monitoringActive =
       PhosphorIconsDuotone.gameController;

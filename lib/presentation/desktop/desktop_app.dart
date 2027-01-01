@@ -4,6 +4,7 @@ import 'package:classico_pro/app/app_providers.dart';
 import 'package:classico_pro/app/app_routes.dart';
 import 'package:classico_pro/core/backup/backup_scheduler.dart';
 import 'package:classico_pro/core/database/app_database_provider.dart';
+import 'package:classico_pro/core/security/incoming_link_watcher.dart';
 import 'package:classico_pro/core/security/license_models.dart';
 import 'package:classico_pro/core/security/license_service.dart';
 import 'package:classico_pro/core/security/staff_session.dart';
@@ -13,6 +14,7 @@ import 'package:classico_pro/core/theme/app_typography.dart';
 import 'package:classico_pro/core/ui_services/queued_dialog_service.dart';
 import 'package:classico_pro/core/updates/update_controller.dart';
 import 'package:classico_pro/presentation/desktop/auth/desktop_auth_gate.dart';
+import 'package:classico_pro/presentation/desktop/licensing/desktop_incoming_link_dialog.dart';
 import 'package:classico_pro/presentation/desktop/licensing/desktop_license_lock_screen.dart';
 import 'package:classico_pro/presentation/desktop/overlays/desktop_command_palette.dart';
 import 'package:classico_pro/presentation/desktop/overlays/desktop_dialog_host.dart';
@@ -61,6 +63,7 @@ class _DesktopAppState extends ConsumerState<DesktopApp> with WindowListener {
         ref.read(updateProvider.notifier).startScheduledChecks();
         ref.read(backupSchedulerProvider.notifier).start();
         unawaited(ref.read(syncProvider.notifier).startAutoSync());
+        ref.read(incomingLinkWatcherProvider.notifier).start();
       });
     }
   }
@@ -206,11 +209,23 @@ class _DesktopOverlayFrame extends ConsumerStatefulWidget {
 
 class _DesktopOverlayFrameState extends ConsumerState<_DesktopOverlayFrame> {
   late final OverlayEntry _entry;
+  bool _linkDialogOpen = false;
 
   @override
   void initState() {
     super.initState();
     _entry = OverlayEntry(builder: _buildStack);
+  }
+
+  void _maybePromptIncomingLink(BuildContext ctx, WidgetRef ref, IncomingLinkState next) {
+    final IncomingLinkRequest? req = next.nextToPrompt;
+    if (req == null || _linkDialogOpen) return;
+    _linkDialogOpen = true;
+    ref.read(incomingLinkWatcherProvider.notifier).dismissTemporarily(req.id);
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) { _linkDialogOpen = false; return; }
+      unawaited(showDesktopIncomingLinkDialog(ctx, ref, req).whenComplete(() => _linkDialogOpen = false));
+    });
   }
 
   @override
@@ -226,6 +241,11 @@ class _DesktopOverlayFrameState extends ConsumerState<_DesktopOverlayFrame> {
   Widget _buildStack(BuildContext context) {
     return Consumer(
       builder: (BuildContext context, WidgetRef ref, Widget? _) {
+        ref.listen<IncomingLinkState>(
+          incomingLinkWatcherProvider,
+          (IncomingLinkState? _, IncomingLinkState next) =>
+              _maybePromptIncomingLink(context, ref, next),
+        );
         final LicenseState license = ref.watch(licenseProvider);
         final StaffSession? staff = ref.watch(activeStaffSessionProvider);
         final bool licenseLocked = !license.isHydrating && !license.isAllowed;

@@ -14,7 +14,7 @@ class AppToast {
     required this.severity,
     required this.createdAt,
     this.title,
-    this.duration = const Duration(seconds: 4),
+    this.duration = const Duration(milliseconds: 2200),
   });
 
   final String id;
@@ -28,7 +28,7 @@ class AppToast {
 /// Centralized Riverpod v3 toast queue with automatic timer cleanup.
 class ToastController extends Notifier<List<AppToast>> {
   static const Uuid _uuid = Uuid();
-  static const int maxVisibleToasts = 4;
+  static const int maxVisibleToasts = 1;
 
   final Map<String, Timer> _timers = <String, Timer>{};
 
@@ -38,12 +38,13 @@ class ToastController extends Notifier<List<AppToast>> {
     return const <AppToast>[];
   }
 
-  /// Enqueues a toast and returns its unique UUID v4 id.
+  /// Shows a single toast and immediately replaces any previous toast so rapid
+  /// bursts never stack on top of each other.
   String show({
     required String message,
     String? title,
     ToastSeverity severity = ToastSeverity.info,
-    Duration duration = const Duration(seconds: 4),
+    Duration duration = const Duration(milliseconds: 2200),
   }) {
     final String id = _uuid.v4();
     final AppToast toast = AppToast(
@@ -55,28 +56,8 @@ class ToastController extends Notifier<List<AppToast>> {
       duration: duration,
     );
 
-    // Replace any existing toast with the same title+severity (prevents rapid
-    // toggle bursts from stacking identical messages).
-    final String? cleanTitle = title?.trim();
-    final List<AppToast> next = <AppToast>[];
-    for (final AppToast existing in state) {
-      final bool sameGroup =
-          cleanTitle != null &&
-          cleanTitle.isNotEmpty &&
-          existing.title?.trim() == cleanTitle &&
-          existing.severity == severity;
-      if (sameGroup) {
-        _timers.remove(existing.id)?.cancel();
-      } else {
-        next.add(existing);
-      }
-    }
-    next.add(toast);
-    while (next.length > maxVisibleToasts) {
-      final AppToast removed = next.removeAt(0);
-      _timers.remove(removed.id)?.cancel();
-    }
-    state = List<AppToast>.unmodifiable(next);
+    _cancelAllTimers();
+    state = List<AppToast>.unmodifiable(<AppToast>[toast]);
 
     if (duration > Duration.zero) {
       _timers[id] = Timer(duration, () => dismiss(id));
@@ -90,14 +71,18 @@ class ToastController extends Notifier<List<AppToast>> {
   String success(String message, {String? title}) =>
       show(message: message, title: title, severity: ToastSeverity.success);
 
-  String warning(String message, {String? title}) =>
-      show(message: message, title: title, severity: ToastSeverity.warning);
+  String warning(String message, {String? title}) => show(
+    message: message,
+    title: title,
+    severity: ToastSeverity.warning,
+    duration: const Duration(milliseconds: 2600),
+  );
 
   String error(String message, {String? title}) => show(
     message: message,
     title: title,
     severity: ToastSeverity.error,
-    duration: const Duration(seconds: 6),
+    duration: const Duration(milliseconds: 3200),
   );
 
   void dismiss(String id) {

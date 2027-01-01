@@ -167,6 +167,22 @@ class _DesktopReportsTabState extends ConsumerState<DesktopReportsTab> {
               _ReportKpi('صافي الربح', res.netProfitPiasters, tokens.success, tokens.successSoft),
             ],
           ),
+        if (res != null) ...<Widget>[
+          const SizedBox(height: 8),
+          Row(
+            children: <Widget>[
+              _ReportKpi('نقدي (الدرج)', res.cashNetPiasters, tokens.isDark ? tokens.accent : tokens.accentStrong, tokens.surfaceElevated),
+              const SizedBox(width: 8),
+              _ReportKpi('إنستاباي', res.instapayNetPiasters, tokens.info, tokens.surfaceElevated),
+              const SizedBox(width: 8),
+              _ReportKpi('محفظة كاش', res.walletNetPiasters, tokens.purple, tokens.surfaceElevated),
+              const SizedBox(width: 8),
+              _ReportKpi('آجل مسجّل', res.creditIssuedPiasters, tokens.danger, tokens.surfaceElevated),
+              const SizedBox(width: 8),
+              _ReportKpi('إجمالي المحصّل', res.totalLiquidNetPiasters, tokens.success, tokens.successSoft),
+            ],
+          ),
+        ],
         const SizedBox(height: 10),
         Expanded(
           child: Container(

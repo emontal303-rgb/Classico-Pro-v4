@@ -4,6 +4,7 @@ import 'package:classico_pro/core/database/app_database_provider.dart';
 import 'package:classico_pro/core/operations/operations_providers.dart';
 import 'package:classico_pro/core/security/access_control_service.dart';
 import 'package:classico_pro/core/security/staff_session.dart';
+import 'package:classico_pro/core/sync/sync_controller.dart';
 import 'package:classico_pro/core/tournaments/tournament_match_ops.dart';
 import 'package:classico_pro/core/tournaments/tournament_models.dart';
 import 'package:classico_pro/core/tournaments/tournament_mutations_helper.dart';
@@ -56,6 +57,14 @@ class TournamentsController extends Notifier<TournamentsState> {
     }
   }
 
+  void _sync() {
+    try {
+      ref.read(syncProvider.notifier).scheduleSyncAfterLocalWrite();
+    } on Object {
+      // Sync engine may be uninitialized in headless unit tests.
+    }
+  }
+
   Future<void> selectTournament(String id) => refresh(selectId: id);
 
   Future<String> createTournament({
@@ -93,6 +102,7 @@ class TournamentsController extends Notifier<TournamentsState> {
       createdAt: Value<DateTime>(nowUtc), updatedAt: Value<DateTime>(nowUtc),
     ));
     await refresh(selectId: id);
+    _sync();
     return id;
   }
 
@@ -138,7 +148,7 @@ class TournamentsController extends Notifier<TournamentsState> {
         await recordTournamentPaymentAndJournal(db: _db, posting: _posting, tenantId: s.tenantId, branchId: s.branchId, tournamentId: tournamentId, tournamentTitle: t.title, playerId: playerId, playerNickname: cleanNick, amountPiasters: safePaid, method: paymentMethod, processedByUserId: s.userId, notes: 'تسجيل يدوي', nowUtc: nowUtc);
       }
     });
-    await refresh(selectId: tournamentId);
+    await refresh(selectId: tournamentId); _sync();
   }
 
   Future<void> approvePendingPlayer({
@@ -176,7 +186,7 @@ class TournamentsController extends Notifier<TournamentsState> {
         await recordTournamentPaymentAndJournal(db: _db, posting: _posting, tenantId: s.tenantId, branchId: s.branchId, tournamentId: tournamentId, tournamentTitle: t.title, playerId: playerId, playerNickname: p.nickname, amountPiasters: delta, method: paymentMethod, processedByUserId: s.userId, notes: 'تأكيد قبول اللاعب', nowUtc: nowUtc);
       }
     });
-    await refresh(selectId: tournamentId);
+    await refresh(selectId: tournamentId); _sync();
   }
 
   Future<void> rejectPendingPlayer({
@@ -203,7 +213,7 @@ class TournamentsController extends Notifier<TournamentsState> {
         await refundPlayerNetPaymentsByMethod(db: _db, posting: _posting, tenantId: s.tenantId, branchId: s.branchId, tournamentId: tournamentId, tournamentTitle: t.title, playerId: playerId, playerNickname: p.nickname, processedByUserId: s.userId, notes: 'رد مبلغ لاعب مرفوض/محذوف', nowUtc: nowUtc, fallbackPaidPiasters: p.paidPiasters);
       }
     });
-    await refresh(selectId: tournamentId);
+    await refresh(selectId: tournamentId); _sync();
   }
 
   Future<void> collectRemainingPayment({
@@ -234,11 +244,13 @@ class TournamentsController extends Notifier<TournamentsState> {
       await recordTournamentPaymentAndJournal(db: _db, posting: _posting, tenantId: s.tenantId, branchId: s.branchId, tournamentId: tournamentId, tournamentTitle: t.title, playerId: playerId, playerNickname: p.nickname, amountPiasters: amountPiasters, method: method, processedByUserId: s.userId, notes: 'تحصيل سداد متبقٍ', nowUtc: nowUtc);
     });
     await refresh(selectId: tournamentId);
+    _sync();
   }
 
   Future<void> startTournament(String tournamentId) async {
     await TournamentMatchOps.startTournament(db: _db, session: _requireOpsEdit(), tournamentId: tournamentId);
     await refresh(selectId: tournamentId);
+    _sync();
   }
 
   Future<void> recordMatchResult({
@@ -250,11 +262,13 @@ class TournamentsController extends Notifier<TournamentsState> {
       scoreA: scoreA, scoreB: scoreB, penaltiesA: penaltiesA, penaltiesB: penaltiesB, refereeName: refereeName,
     );
     await refresh(selectId: tournamentId);
+    _sync();
   }
 
   Future<void> advanceToKnockoutStage(String tournamentId) async {
     await TournamentMatchOps.advanceToKnockoutStage(db: _db, session: _requireOpsEdit(), tournamentId: tournamentId);
     await refresh(selectId: tournamentId);
+    _sync();
   }
 
   Future<void> forceComplete(String tournamentId) async {
@@ -267,6 +281,7 @@ class TournamentsController extends Notifier<TournamentsState> {
           completedAt: Value<DateTime>(nowUtc), updatedAt: Value<DateTime>(nowUtc),
         ));
     await refresh(selectId: tournamentId);
+    _sync();
   }
 
   Future<void> archiveTournament(String tournamentId) async {
@@ -279,6 +294,7 @@ class TournamentsController extends Notifier<TournamentsState> {
           isRegistrationOpen: const Value<bool>(false), updatedAt: Value<DateTime>(nowUtc),
         ));
     await refresh(selectId: tournamentId);
+    _sync();
   }
 
   Future<void> sweepUnsweptAccounts({String? tournamentId}) async {
@@ -318,6 +334,7 @@ class TournamentsController extends Notifier<TournamentsState> {
           ));
     });
     await refresh();
+    _sync();
   }
 
   StaffSession _requireSession() =>

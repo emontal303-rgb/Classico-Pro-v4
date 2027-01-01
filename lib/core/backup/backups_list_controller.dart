@@ -6,12 +6,14 @@ import 'package:classico_pro/core/backup/backup_engine.dart';
 import 'package:classico_pro/core/backup/backup_models.dart';
 import 'package:classico_pro/core/config/app_config.dart';
 import 'package:classico_pro/core/database/app_database_provider.dart';
+import 'package:classico_pro/core/operations/auth_controller.dart';
 import 'package:classico_pro/core/security/device_session_auth_service.dart';
 import 'package:classico_pro/core/security/license_models.dart';
 import 'package:classico_pro/core/security/license_service.dart';
 import 'package:classico_pro/core/security/license_state_storage.dart';
 import 'package:classico_pro/core/security/secure_kv_store.dart';
 import 'package:classico_pro/core/security/staff_session.dart';
+import 'package:classico_pro/core/ui_services/app_restart_service.dart';
 import 'package:classico_pro/core/ui_services/toast_service.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:path/path.dart' as p;
@@ -250,11 +252,17 @@ class BackupsListController extends Notifier<BackupsListState> {
       final RestoreResult res = await engine.restoreFromFile(tmp);
       if (ref.mounted) {
         ref.read(toastProvider.notifier).success(
-          'تمت استعادة النسخة السحابية (${res.restoredRecords} سجل).',
+          'تمت استعادة النسخة السحابية (${res.restoredRecords} سجل). سيتم إعادة تشغيل البرنامج تلقائياً...',
           title: 'استعادة سحابية',
         );
       }
       await refresh();
+      AppRestartService.scheduleRestart(
+        onSoftReset: () async {
+          ref.read(authProvider.notifier).logout();
+          await ref.read(authProvider.notifier).hydrate();
+        },
+      );
     } on Object catch (e) {
       if (ref.mounted) {
         ref.read(toastProvider.notifier).error('فشلت الاستعادة السحابية: $e', title: 'استعادة سحابية');
@@ -279,11 +287,17 @@ class BackupsListController extends Notifier<BackupsListState> {
       final RestoreResult res = await engine.restoreFromFile(file);
       if (ref.mounted) {
         ref.read(toastProvider.notifier).success(
-          'تمت الاستعادة المحلية بنجاح (${res.restoredRecords} سجل).',
+          'تمت الاستعادة المحلية بنجاح (${res.restoredRecords} سجل). سيتم إعادة تشغيل البرنامج تلقائياً...',
           title: 'استعادة محلية',
         );
       }
       await refresh();
+      AppRestartService.scheduleRestart(
+        onSoftReset: () async {
+          ref.read(authProvider.notifier).logout();
+          await ref.read(authProvider.notifier).hydrate();
+        },
+      );
     } on Object catch (e) {
       if (ref.mounted) {
         ref.read(toastProvider.notifier).error('فشلت الاستعادة المحلية: $e', title: 'استعادة محلية');

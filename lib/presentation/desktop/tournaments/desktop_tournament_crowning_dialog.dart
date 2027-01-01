@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:ui' as ui;
 
 import 'package:classico_pro/core/accounting/money.dart';
@@ -5,6 +6,7 @@ import 'package:classico_pro/core/database/app_database.dart';
 import 'package:classico_pro/core/icons/app_icons.dart';
 import 'package:classico_pro/core/icons/brand_assets.dart';
 import 'package:classico_pro/core/security/staff_session.dart';
+import 'package:classico_pro/core/sync/sync_controller.dart';
 import 'package:classico_pro/core/theme/app_tokens.dart';
 import 'package:classico_pro/core/tournaments/tournament_models.dart';
 import 'package:classico_pro/core/tournaments/tournament_pdf_builder.dart';
@@ -17,7 +19,7 @@ import 'package:printing/printing.dart';
 import 'package:qr_flutter/qr_flutter.dart';
 
 /// Offline QR Code modal displaying the safe `public_slug` URL (`tenant_id` hidden!).
-class DesktopTournamentQrDialog extends ConsumerWidget {
+class DesktopTournamentQrDialog extends ConsumerStatefulWidget {
   const DesktopTournamentQrDialog({
     super.key,
     required this.title,
@@ -28,8 +30,25 @@ class DesktopTournamentQrDialog extends ConsumerWidget {
   final String url;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<DesktopTournamentQrDialog> createState() =>
+      _DesktopTournamentQrDialogState();
+}
+
+class _DesktopTournamentQrDialogState
+    extends ConsumerState<DesktopTournamentQrDialog> {
+  @override
+  void initState() {
+    super.initState();
+    Future<void>.microtask(() {
+      if (mounted) unawaited(ref.read(syncProvider.notifier).syncNow());
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
     final AppTokens t = AppTokens.of(context);
+    final String title = widget.title;
+    final String url = widget.url;
     return AlertDialog(
       title: Text('رابط التسجيل العام — $title'),
       content: SizedBox(

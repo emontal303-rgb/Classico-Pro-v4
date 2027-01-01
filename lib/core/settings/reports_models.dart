@@ -76,6 +76,10 @@ class ReportSummaryResult {
     required this.netProfitPiasters,
     required this.statementRows,
     required this.elapsedMs,
+    this.cashNetPiasters = 0,
+    this.instapayNetPiasters = 0,
+    this.walletNetPiasters = 0,
+    this.creditIssuedPiasters = 0,
     this.isStatementTruncated = false,
   });
 
@@ -85,9 +89,16 @@ class ReportSummaryResult {
   final int expensesPiasters;
   final int salariesPiasters;
   final int netProfitPiasters;
+  final int cashNetPiasters;
+  final int instapayNetPiasters;
+  final int walletNetPiasters;
+  final int creditIssuedPiasters;
   final List<ReportStatementRowVm> statementRows;
   final int elapsedMs;
   final bool isStatementTruncated;
+
+  int get totalLiquidNetPiasters =>
+      cashNetPiasters + instapayNetPiasters + walletNetPiasters;
 }
 
 ReportPdfDocument buildReportPdfDocument({
@@ -103,8 +114,12 @@ ReportPdfDocument buildReportPdfDocument({
     (label: 'أرباح الصالة', value: Money.fromPiasters(result.loungeRevenuePiasters).formatEgp()),
     (label: 'مديونية محصلة', value: Money.fromPiasters(result.creditCollectedPiasters).formatEgp()),
     (label: 'المصاريف', value: Money.fromPiasters(result.expensesPiasters).formatEgp()),
-    (label: 'الرواتب والمسحوبات', value: Money.fromPiasters(result.salariesPiasters).formatEgp()),
+    (label: 'رواتب ومسحوبات', value: Money.fromPiasters(result.salariesPiasters).formatEgp()),
     (label: 'صافي الربح', value: Money.fromPiasters(result.netProfitPiasters).formatEgp()),
+    (label: 'نقدي (الدرج)', value: Money.fromPiasters(result.cashNetPiasters).formatEgp()),
+    (label: 'إنستاباي', value: Money.fromPiasters(result.instapayNetPiasters).formatEgp()),
+    (label: 'محفظة كاش', value: Money.fromPiasters(result.walletNetPiasters).formatEgp()),
+    (label: 'إجمالي المحصّل', value: Money.fromPiasters(result.totalLiquidNetPiasters).formatEgp()),
   ],
   headers: const <String>['التاريخ', 'القسم', 'البيان', 'المسؤول', 'الفرع', 'المبلغ', 'التراكمي'],
   columnFlex: const <int>[2, 1, 3, 2, 1, 2, 2],
@@ -139,6 +154,11 @@ ExcelTablePayload buildReportExcelPayload({
     <String>['إجمالي المصاريف', ReportExcelBuilder.formatPiastersText(result.expensesPiasters)],
     <String>['رواتب ومسحوبات', ReportExcelBuilder.formatPiastersText(result.salariesPiasters)],
     <String>['صافي الربح', ReportExcelBuilder.formatPiastersText(result.netProfitPiasters)],
+    <String>['نقدي (الدرج)', ReportExcelBuilder.formatPiastersText(result.cashNetPiasters)],
+    <String>['إنستاباي', ReportExcelBuilder.formatPiastersText(result.instapayNetPiasters)],
+    <String>['محفظة كاش', ReportExcelBuilder.formatPiastersText(result.walletNetPiasters)],
+    <String>['آجل مسجّل', ReportExcelBuilder.formatPiastersText(result.creditIssuedPiasters)],
+    <String>['إجمالي المحصّل (كل الطرق)', ReportExcelBuilder.formatPiastersText(result.totalLiquidNetPiasters)],
   ],
   headers: const <String>['التاريخ', 'القسم', 'البيان', 'المسؤول', 'الفرع', 'المبلغ (ج.م)', 'الرصيد التراكمي (ج.م)'],
   rows: result.statementRows

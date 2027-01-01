@@ -313,8 +313,8 @@ class _DesktopRoomCheckoutDialogState
                       height: 44,
                       child: FilledButton.icon(
                         onPressed: _busy ? null : () => unawaited(_settle(snap)),
-                        icon: Icon(
-                          Icons.check_circle_rounded,
+                        icon: AppIcons.build(
+                          AppIcons.archiveBox,
                           size: 18,
                           color: tokens.onAccent,
                         ),

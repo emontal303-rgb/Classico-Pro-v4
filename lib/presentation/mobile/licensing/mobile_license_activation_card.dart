@@ -1,4 +1,5 @@
 import 'package:classico_pro/core/icons/app_icons.dart';
+import 'package:classico_pro/core/security/incoming_link_watcher.dart';
 import 'package:classico_pro/core/security/license_models.dart';
 import 'package:classico_pro/core/security/license_service.dart';
 import 'package:classico_pro/core/theme/app_tokens.dart';
@@ -98,6 +99,9 @@ class _MobileLicenseActivationCardState
     setState(() => _submitting = true);
     try {
       await ref.read(licenseProvider.notifier).initialize();
+      await ref
+          .read(incomingLinkWatcherProvider.notifier)
+          .refreshNow(clearDismissed: true);
       if (!mounted) return;
       final LicenseState latest = ref.read(licenseProvider);
       ref.read(toastProvider.notifier).info(

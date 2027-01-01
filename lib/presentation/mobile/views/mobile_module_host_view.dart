@@ -7,6 +7,7 @@ import 'package:classico_pro/presentation/mobile/customers/mobile_customers_view
 import 'package:classico_pro/presentation/mobile/expenses_hr/mobile_expenses_view.dart';
 import 'package:classico_pro/presentation/mobile/gamepad_tester/mobile_gamepad_view.dart';
 import 'package:classico_pro/presentation/mobile/gaming_rooms/mobile_gaming_rooms_view.dart';
+import 'package:classico_pro/presentation/mobile/home/mobile_home_view.dart';
 import 'package:classico_pro/presentation/mobile/inventory_bom/mobile_inventory_view.dart';
 import 'package:classico_pro/presentation/mobile/lounge_pos/mobile_lounge_view.dart';
 import 'package:classico_pro/presentation/mobile/settings/mobile_settings_view.dart';
@@ -46,6 +47,7 @@ class MobileModuleHostView extends ConsumerWidget {
     }
 
     return switch (destination.section) {
+      AppSection.home => const MobileHomeView(),
       AppSection.monitoring => const MobileGamingRoomsView(),
       AppSection.lounge => const MobileLoungeView(),
       AppSection.customers => const MobileCustomersView(),

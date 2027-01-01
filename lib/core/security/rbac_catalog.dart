@@ -29,7 +29,8 @@ class RbacModuleDef {
 
 abstract final class RbacCatalog {
   static const List<RbacModuleDef> modules = <RbacModuleDef>[
-    // 6 main operational pages
+    // Main operational pages (including Home Dashboard)
+    RbacModuleDef(key: 'home', label: 'الرئيسية (لوحة التحكم)'),
     RbacModuleDef(key: 'monitoring', label: 'الأجهزة والغرف'),
     RbacModuleDef(key: 'lounge', label: 'الصالة والكاشير'),
     RbacModuleDef(key: 'customers', label: 'حسابات العملاء'),
@@ -122,8 +123,9 @@ abstract final class RbacCatalog {
     ),
   ];
 
-  /// 7 pages controllable via Settings -> System visibility toggles.
+  /// 8 pages controllable via Settings -> System visibility toggles.
   static const Set<String> toggleableVisibilityKeys = <String>{
+    'home',
     'monitoring',
     'lounge',
     'customers',
@@ -210,6 +212,7 @@ abstract final class RbacCatalog {
 
   static Map<String, AccessLevel> cashierPreset() {
     final Map<String, AccessLevel> map = allHidden();
+    map['home'] = AccessLevel.view;
     map['monitoring'] = AccessLevel.full;
     map['lounge'] = AccessLevel.full;
     map['customers'] = AccessLevel.full;

@@ -19,6 +19,7 @@ class DesktopPageVisibilityCard extends ConsumerWidget {
 
   static const List<({String key, String label, AppIcon icon})> _items =
       <({String key, String label, AppIcon icon})>[
+        (key: 'home', label: 'الرئيسية', icon: AppIcons.homeActive),
         (key: 'monitoring', label: 'الأجهزة والغرف', icon: AppIcons.monitoringActive),
         (key: 'lounge', label: 'الصالة والكاشير', icon: AppIcons.loungeActive),
         (key: 'customers', label: 'حسابات العملاء', icon: AppIcons.customersActive),

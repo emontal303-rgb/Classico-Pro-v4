@@ -1,8 +1,8 @@
 import 'package:classico_pro/core/icons/app_icons.dart';
 
-/// Pure metadata for the 8 core Classico Pro destinations matching
-/// `docs/assets/navbar_reference.png` and `docs/FEATURE_AUDIT_V3.md`.
+/// Pure metadata for the 9 core Classico Pro destinations.
 enum AppSection {
+  home,
   monitoring,
   lounge,
   customers,
@@ -40,6 +40,7 @@ class AppDestination {
 }
 
 abstract final class AppRoutes {
+  static const String home = '/home';
   static const String monitoring = '/monitoring';
   static const String lounge = '/lounge';
   static const String customers = '/customers';
@@ -49,8 +50,20 @@ abstract final class AppRoutes {
   static const String gamepad = '/gamepad';
   static const String settings = '/settings';
 
-  /// Ordered right-to-left (RTL) to match legacy `navbar_reference.png`.
+  /// Ordered right-to-left (RTL) starting with `الرئيسية`.
   static const List<AppDestination> destinations = <AppDestination>[
+    AppDestination(
+      section: AppSection.home,
+      path: home,
+      label: 'الرئيسية',
+      shortLabel: 'الرئيسية',
+      description: 'لوحة التحكم التنفيذية وملخص اليوم والرسوم البيانية.',
+      targetSprint: 'Sprint 9',
+      shortcutLabel: 'F1',
+      regularIcon: AppIcons.homeRegular,
+      activeIcon: AppIcons.homeActive,
+      showInMobileBottomBar: true,
+    ),
     AppDestination(
       section: AppSection.monitoring,
       path: monitoring,
@@ -58,7 +71,7 @@ abstract final class AppRoutes {
       shortLabel: 'الأجهزة',
       description: 'مراقبة غرف البلايستيشن والترابيزات والعدادات والتسعير.',
       targetSprint: 'Sprint 5',
-      shortcutLabel: 'F1',
+      shortcutLabel: 'F2',
       regularIcon: AppIcons.monitoringRegular,
       activeIcon: AppIcons.monitoringActive,
       showInMobileBottomBar: true,
@@ -70,7 +83,7 @@ abstract final class AppRoutes {
       shortLabel: 'الصالة',
       description: 'فواتير الكافيه والطاولات والطلبات السريعة والترحيل.',
       targetSprint: 'Sprint 5',
-      shortcutLabel: 'F2',
+      shortcutLabel: 'F3',
       regularIcon: AppIcons.loungeRegular,
       activeIcon: AppIcons.loungeActive,
       showInMobileBottomBar: true,
@@ -82,7 +95,7 @@ abstract final class AppRoutes {
       shortLabel: 'العملاء',
       description: 'دليل العملاء الموحد والآجل وكشوف الحسابات والسداد.',
       targetSprint: 'Sprint 5',
-      shortcutLabel: 'F3',
+      shortcutLabel: 'F4',
       regularIcon: AppIcons.customersRegular,
       activeIcon: AppIcons.customersActive,
       showInMobileBottomBar: true,
@@ -94,7 +107,7 @@ abstract final class AppRoutes {
       shortLabel: 'المصروفات',
       description: 'المصروفات التشغيلية ومشتريات الخامات والهالك.',
       targetSprint: 'Sprint 5',
-      shortcutLabel: 'F4',
+      shortcutLabel: 'F5',
       regularIcon: AppIcons.expensesRegular,
       activeIcon: AppIcons.expensesActive,
       showInMobileBottomBar: false,
@@ -106,7 +119,7 @@ abstract final class AppRoutes {
       shortLabel: 'الأرشيف',
       description: 'الأرشيف الشامل بـ 7 تبويبات وبحث سريع بالـ Keyset.',
       targetSprint: 'Sprint 6',
-      shortcutLabel: 'F5',
+      shortcutLabel: 'F6',
       regularIcon: AppIcons.archiveRegular,
       activeIcon: AppIcons.archiveActive,
       showInMobileBottomBar: false,
@@ -115,13 +128,13 @@ abstract final class AppRoutes {
       section: AppSection.menu,
       path: menu,
       label: 'قائمة الأسعار',
-      shortLabel: 'القائمة',
+      shortLabel: 'الأصناف',
       description: 'الأصناف والخامات بالجرام ووصفات BOM وتكلفة الكوب.',
       targetSprint: 'Sprint 5',
-      shortcutLabel: 'F6',
+      shortcutLabel: 'F7',
       regularIcon: AppIcons.menuRegular,
       activeIcon: AppIcons.menuActive,
-      showInMobileBottomBar: true,
+      showInMobileBottomBar: false,
     ),
     AppDestination(
       section: AppSection.gamepad,
@@ -130,7 +143,7 @@ abstract final class AppRoutes {
       shortLabel: 'الأذرع',
       description: 'تشخيص أذرع التحكم وقياس الانحراف والاهتزاز والشهادة.',
       targetSprint: 'Sprint 7',
-      shortcutLabel: 'F7',
+      shortcutLabel: 'F8',
       regularIcon: AppIcons.gamepadRegular,
       activeIcon: AppIcons.gamepadActive,
       showInMobileBottomBar: false,
@@ -142,7 +155,7 @@ abstract final class AppRoutes {
       shortLabel: 'الإدارة',
       description: 'الموظفون والتقارير والـ BI والنسخ الاحتياطي والاشتراك.',
       targetSprint: 'Sprint 6',
-      shortcutLabel: 'F8',
+      shortcutLabel: 'F9',
       regularIcon: AppIcons.settingsRegular,
       activeIcon: AppIcons.settingsActive,
       showInMobileBottomBar: false,

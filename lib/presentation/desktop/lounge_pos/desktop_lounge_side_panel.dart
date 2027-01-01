@@ -6,6 +6,7 @@ import 'package:classico_pro/core/icons/app_icons.dart';
 import 'package:classico_pro/core/operations/lounge_pos_controller.dart';
 import 'package:classico_pro/core/theme/app_tokens.dart';
 import 'package:classico_pro/core/theme/app_typography.dart';
+import 'package:classico_pro/presentation/desktop/common/desktop_orders_summary_dialog.dart';
 import 'package:classico_pro/presentation/desktop/lounge_pos/desktop_lounge_dialogs.dart';
 import 'package:classico_pro/presentation/desktop/theme/desktop_tokens.dart';
 import 'package:flutter/material.dart';
@@ -84,7 +85,7 @@ class _DesktopLoungeSidePanelState
                     shape: RoundedRectangleBorder(
                       borderRadius: BorderRadius.circular(11),
                     ),
-                    textStyle: const TextStyle(
+                    textStyle: Theme.of(context).textTheme.labelLarge?.copyWith(
                       fontSize: 14,
                       fontWeight: FontWeight.w800,
                     ),
@@ -98,7 +99,11 @@ class _DesktopLoungeSidePanelState
                       ),
                     ),
                   ),
-                  icon: Icon(Icons.check_circle_rounded, size: 20, color: tokens.canvas),
+                  icon: AppIcons.build(
+                    AppIcons.wallet,
+                    size: 18,
+                    color: tokens.canvas,
+                  ),
                   label: const Text('سداد وإنهاء الفاتورة'),
                 ),
                 const SizedBox(height: 8),
@@ -111,7 +116,9 @@ class _DesktopLoungeSidePanelState
                     shape: RoundedRectangleBorder(
                       borderRadius: BorderRadius.circular(11),
                     ),
-                    textStyle: const TextStyle(fontWeight: FontWeight.w800),
+                    textStyle: Theme.of(context).textTheme.labelLarge?.copyWith(
+                      fontWeight: FontWeight.w800,
+                    ),
                   ),
                   onPressed: () => unawaited(
                     showDesktopTransferLoungeToRoomDialog(
@@ -126,6 +133,66 @@ class _DesktopLoungeSidePanelState
                 ),
                 const SizedBox(height: 12),
                 Divider(color: tokens.borderSubtle),
+                const SizedBox(height: 8),
+                Row(
+                  children: <Widget>[
+                    AppIcons.build(
+                      AppIcons.shoppingCart,
+                      size: 17,
+                      color: tokens.textPrimary,
+                    ),
+                    const SizedBox(width: 6),
+                    Expanded(
+                      child: Text(
+                        'ركن الطلبات',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: Theme.of(context).textTheme.titleMedium,
+                      ),
+                    ),
+                    const SizedBox(width: 6),
+                    TextButton.icon(
+                      style: TextButton.styleFrom(
+                        backgroundColor: tokens.infoSoft,
+                        foregroundColor: tokens.info,
+                        padding: const EdgeInsetsDirectional.symmetric(
+                          horizontal: 10,
+                          vertical: 6,
+                        ),
+                      ),
+                      onPressed: () => unawaited(
+                        showDesktopOrdersSummaryDialog(
+                          context: context,
+                          sourceLabel: selected.invoice.tableLabel,
+                          totalPiasters: selected.totalPiasters,
+                          items: selected.items
+                              .map(
+                                (LoungeInvoiceItemRow l) => DesktopOrderLineVm(
+                                  id: l.id,
+                                  name: l.itemNameSnapshot,
+                                  qty: l.qty,
+                                  unitPricePiasters: l.unitPricePiasters,
+                                  totalPiasters: l.totalPiasters,
+                                ),
+                              )
+                              .toList(growable: false),
+                          onRemove: (DesktopOrderLineVm vm) => unawaited(
+                            ref.read(loungePosProvider.notifier).removeItem(
+                              invoiceId: selected.invoice.id,
+                              itemId: vm.id,
+                            ),
+                          ),
+                        ),
+                      ),
+                      icon: AppIcons.build(
+                        AppIcons.listChecks,
+                        size: 14,
+                        color: tokens.info,
+                      ),
+                      label: const Text('عرض الكل', style: TextStyle(fontSize: 12)),
+                    ),
+                  ],
+                ),
                 const SizedBox(height: 8),
                 Autocomplete<MenuItemRow>(
                   displayStringForOption: (MenuItemRow m) =>
@@ -201,48 +268,25 @@ class _DesktopLoungeSidePanelState
                         : ListView.separated(
                             padding: const EdgeInsetsDirectional.all(6),
                             itemCount: selected.items.length,
-                            separatorBuilder: (_, _) =>
-                                Divider(color: tokens.borderSubtle, height: 6),
+                            separatorBuilder: (_, _) => const SizedBox(height: 6),
                             itemBuilder: (BuildContext _, int i) {
                               final LoungeInvoiceItemRow line = selected.items[i];
-                              return Row(
-                                children: <Widget>[
-                                  Expanded(
-                                    child: Text(
-                                      line.itemNameSnapshot,
-                                      maxLines: 1,
-                                      overflow: TextOverflow.ellipsis,
-                                      style: Theme.of(context).textTheme.bodySmall,
-                                    ),
-                                  ),
-                                  Text('${line.qty}'),
-                                  const SizedBox(width: 8),
-                                  Directionality(
-                                    textDirection: TextDirection.ltr,
-                                    child: Text(
-                                      Money.fromPiasters(
-                                        line.totalPiasters,
-                                      ).formatEgp(withCurrency: false),
-                                    ),
-                                  ),
-                                  IconButton(
-                                    tooltip: 'حذف',
-                                    visualDensity: VisualDensity.compact,
-                                    onPressed: () => unawaited(
-                                      ref
-                                          .read(loungePosProvider.notifier)
-                                          .removeItem(
-                                            invoiceId: selected.invoice.id,
-                                            itemId: line.id,
-                                          ),
-                                    ),
-                                    icon: AppIcons.build(
-                                      AppIcons.close,
-                                      size: 14,
-                                      color: tokens.danger,
-                                    ),
-                                  ),
-                                ],
+                              return DesktopOrderLineTile(
+                                item: DesktopOrderLineVm(
+                                  id: line.id,
+                                  name: line.itemNameSnapshot,
+                                  qty: line.qty,
+                                  unitPricePiasters: line.unitPricePiasters,
+                                  totalPiasters: line.totalPiasters,
+                                ),
+                                onRemove: () => unawaited(
+                                  ref
+                                      .read(loungePosProvider.notifier)
+                                      .removeItem(
+                                        invoiceId: selected.invoice.id,
+                                        itemId: line.id,
+                                      ),
+                                ),
                               );
                             },
                           ),

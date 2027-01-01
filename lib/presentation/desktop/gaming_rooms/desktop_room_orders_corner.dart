@@ -3,6 +3,7 @@ import 'package:classico_pro/core/database/app_database.dart';
 import 'package:classico_pro/core/icons/app_icons.dart';
 import 'package:classico_pro/core/theme/app_tokens.dart';
 import 'package:classico_pro/core/theme/app_typography.dart';
+import 'package:classico_pro/presentation/desktop/common/desktop_orders_summary_dialog.dart';
 import 'package:flutter/material.dart';
 
 /// Desktop `ركن الطلبات` section inside the gaming room side panel matching
@@ -192,53 +193,18 @@ class _DesktopRoomOrdersCornerState extends State<DesktopRoomOrdersCorner> {
                 : ListView.separated(
                     padding: const EdgeInsetsDirectional.all(6),
                     itemCount: widget.orders.length,
-                    separatorBuilder: (_, _) =>
-                        Divider(color: tokens.borderSubtle, height: 6),
+                    separatorBuilder: (_, _) => const SizedBox(height: 6),
                     itemBuilder: (BuildContext _, int index) {
                       final SessionOrderRow o = widget.orders[index];
-                      return Row(
-                        children: <Widget>[
-                          Expanded(
-                            child: Text(
-                              o.itemNameSnapshot,
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: Theme.of(context).textTheme.bodySmall
-                                  ?.copyWith(color: tokens.textPrimary),
-                            ),
-                          ),
-                          const SizedBox(width: 6),
-                          Text(
-                            '${o.qty}',
-                            style: AppTypography.tabular(
-                              Theme.of(context).textTheme.labelSmall ??
-                                  const TextStyle(fontSize: 12),
-                            ),
-                          ),
-                          const SizedBox(width: 8),
-                          Directionality(
-                            textDirection: TextDirection.ltr,
-                            child: Text(
-                              Money.fromPiasters(
-                                o.totalPiasters,
-                              ).formatEgp(withCurrency: false),
-                              style: AppTypography.tabular(
-                                Theme.of(context).textTheme.labelMedium ??
-                                    const TextStyle(fontSize: 12),
-                              ).copyWith(color: tokens.textPrimary),
-                            ),
-                          ),
-                          IconButton(
-                            tooltip: 'حذف الطلب',
-                            visualDensity: VisualDensity.compact,
-                            onPressed: () => widget.onRemoveOrder(o),
-                            icon: AppIcons.build(
-                              AppIcons.close,
-                              size: 14,
-                              color: tokens.danger,
-                            ),
-                          ),
-                        ],
+                      return DesktopOrderLineTile(
+                        item: DesktopOrderLineVm(
+                          id: o.id,
+                          name: o.itemNameSnapshot,
+                          qty: o.qty,
+                          unitPricePiasters: o.unitPricePiasters,
+                          totalPiasters: o.totalPiasters,
+                        ),
+                        onRemove: () => widget.onRemoveOrder(o),
                       );
                     },
                   ),

@@ -2,6 +2,7 @@ import 'package:classico_pro/core/accounting/ledger_account_codes.dart';
 import 'package:classico_pro/core/accounting/posting_service.dart';
 import 'package:classico_pro/core/database/app_database.dart';
 import 'package:classico_pro/core/database/app_database_provider.dart';
+import 'package:classico_pro/core/operations/expenses_controller.dart';
 import 'package:classico_pro/core/operations/operations_providers.dart';
 import 'package:classico_pro/core/security/staff_session.dart';
 import 'package:drift/drift.dart';
@@ -44,6 +45,9 @@ class ShiftJournalState {
     this.expensesPiasters = 0,
     this.salariesPiasters = 0,
     this.expectedCashPiasters = 0,
+    this.instapayNetPiasters = 0,
+    this.walletNetPiasters = 0,
+    this.creditIssuedPiasters = 0,
     this.rows = const <JournalDetailRowVm>[],
     this.errorMessage,
   });
@@ -58,9 +62,14 @@ class ShiftJournalState {
   final int expensesPiasters;
   final int salariesPiasters;
   final int expectedCashPiasters;
+  final int instapayNetPiasters;
+  final int walletNetPiasters;
+  final int creditIssuedPiasters;
   final List<JournalDetailRowVm> rows;
   final String? errorMessage;
 
+  int get totalLiquidNetPiasters =>
+      expectedCashPiasters + instapayNetPiasters + walletNetPiasters;
   int get totalInPiasters =>
       psRevenuePiasters + loungeRevenuePiasters + creditCollectedPiasters;
   int get totalOutPiasters => expensesPiasters + salariesPiasters;
@@ -82,6 +91,9 @@ class ShiftJournalState {
     expensesPiasters: expensesPiasters,
     salariesPiasters: salariesPiasters,
     expectedCashPiasters: expectedCashPiasters,
+    instapayNetPiasters: instapayNetPiasters,
+    walletNetPiasters: walletNetPiasters,
+    creditIssuedPiasters: creditIssuedPiasters,
     rows: rows,
     errorMessage: clearError ? null : (errorMessage ?? this.errorMessage),
   );
@@ -193,32 +205,24 @@ class JournalShiftController extends Notifier<ShiftJournalState> {
         linesByEntry.putIfAbsent(l.journalEntryId, () => <JournalLineRow>[]).add(l);
       }
 
-      int psRev = 0;
-      int loungeRev = 0;
-      int creditCol = 0;
-      int expenses = 0;
-      int salaries = 0;
-      int expectedCash = 0;
+      int psRev = 0, loungeRev = 0, creditCol = 0, expenses = 0, salaries = 0;
+      int expectedCash = 0, instapayNet = 0, walletNet = 0, creditIssued = 0;
       final List<JournalDetailRowVm> detailRows = <JournalDetailRowVm>[];
 
       for (final JournalEntryRow e in entries) {
         final List<JournalLineRow> eLines = linesByEntry[e.id] ?? const <JournalLineRow>[];
-        int cashDelta = 0;
-        int entryMag = 0;
+        int cashDelta = 0, entryMag = 0;
         for (final JournalLineRow l in eLines) {
           final String code = codeById[l.accountId] ?? '';
           if (code == LedgerAccountCodes.psRevenue) psRev += -l.amountPiasters;
           if (code == LedgerAccountCodes.cafeRevenue) loungeRev += -l.amountPiasters;
           if (code == LedgerAccountCodes.operatingExpenses) expenses += l.amountPiasters;
           if (code == LedgerAccountCodes.salaries) salaries += l.amountPiasters;
-          if (code == LedgerAccountCodes.cashDrawer) {
-            cashDelta += l.amountPiasters;
-            expectedCash += l.amountPiasters;
-          }
-          if (code == LedgerAccountCodes.customerReceivables &&
-              e.entryKind == 'customer_payment') {
-            creditCol += -l.amountPiasters;
-          }
+          if (code == LedgerAccountCodes.cashDrawer) { cashDelta += l.amountPiasters; expectedCash += l.amountPiasters; }
+          if (code == LedgerAccountCodes.instapay) instapayNet += l.amountPiasters;
+          if (code == LedgerAccountCodes.vodafoneCash) walletNet += l.amountPiasters;
+          if (code == LedgerAccountCodes.customerReceivables && e.entryKind == 'credit_sale' && l.amountPiasters > 0) creditIssued += l.amountPiasters;
+          if (code == LedgerAccountCodes.customerReceivables && e.entryKind == 'customer_payment') creditCol += -l.amountPiasters;
           if (l.amountPiasters > 0) entryMag += l.amountPiasters;
         }
         detailRows.add(
@@ -251,6 +255,9 @@ class JournalShiftController extends Notifier<ShiftJournalState> {
         expensesPiasters: expenses,
         salariesPiasters: salaries,
         expectedCashPiasters: expectedCash,
+        instapayNetPiasters: instapayNet,
+        walletNetPiasters: walletNet,
+        creditIssuedPiasters: creditIssued,
         rows: detailRows,
       );
     } on Exception catch (e) {
@@ -319,6 +326,11 @@ class JournalShiftController extends Notifier<ShiftJournalState> {
         await _writeShiftStart(nowUtc.add(const Duration(milliseconds: 1)));
       });
       await refresh();
+      try {
+        await ref.read(expensesProvider.notifier).refresh();
+      } on Object {
+        // Expenses provider may not be mounted in isolated tests.
+      }
       return (error: null, variancePiasters: variance);
     } on Exception catch (e) {
       return (error: 'فشل تقفيل الوردية: $e', variancePiasters: 0);

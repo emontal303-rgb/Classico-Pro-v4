@@ -7,6 +7,7 @@ import 'package:classico_pro/presentation/desktop/customers/desktop_customers_vi
 import 'package:classico_pro/presentation/desktop/expenses_hr/desktop_expenses_view.dart';
 import 'package:classico_pro/presentation/desktop/gamepad_tester/desktop_gamepad_view.dart';
 import 'package:classico_pro/presentation/desktop/gaming_rooms/desktop_gaming_rooms_view.dart';
+import 'package:classico_pro/presentation/desktop/home/desktop_home_view.dart';
 import 'package:classico_pro/presentation/desktop/inventory_bom/desktop_inventory_view.dart';
 import 'package:classico_pro/presentation/desktop/lounge_pos/desktop_lounge_view.dart';
 import 'package:classico_pro/presentation/desktop/settings/desktop_settings_view.dart';
@@ -42,6 +43,7 @@ class DesktopModuleHostView extends ConsumerWidget {
     }
 
     return switch (destination.section) {
+      AppSection.home => const DesktopHomeView(),
       AppSection.monitoring => const DesktopGamingRoomsView(),
       AppSection.lounge => const DesktopLoungeView(),
       AppSection.customers => const DesktopCustomersView(),

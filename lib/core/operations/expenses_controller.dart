@@ -1,9 +1,11 @@
 import 'dart:async';
 
 import 'package:classico_pro/core/accounting/accounting_exception.dart';
+import 'package:classico_pro/core/accounting/business_clock.dart';
 import 'package:classico_pro/core/accounting/ledger_account_codes.dart';
 import 'package:classico_pro/core/accounting/posting_service.dart';
 import 'package:classico_pro/core/accounting/scaled_qty.dart';
+import 'package:classico_pro/core/catalog/expense_category_catalog.dart';
 import 'package:classico_pro/core/database/app_database.dart';
 import 'package:classico_pro/core/database/app_database_provider.dart';
 import 'package:classico_pro/core/operations/operations_providers.dart';
@@ -71,11 +73,24 @@ class ExpensesController extends Notifier<ExpensesState> {
     if (staff == null) return;
     state = state.copyWith(isLoading: true, clearError: true);
     try {
+      final CacheMetaRow? meta = await (_db.select(_db.cacheMeta)
+            ..where(($CacheMetaTable t) => t.key.equals('current_shift_started_utc')))
+          .getSingleOrNull();
+      final DateTime wallNow = BusinessClock.toCairoWallTime(DateTime.now().toUtc());
+      final DateTime todayStartUtc = DateTime(
+        wallNow.year,
+        wallNow.month,
+        wallNow.day,
+      ).toUtc();
+      final DateTime shiftStartUtc =
+          DateTime.tryParse(meta?.value ?? '')?.toUtc() ?? todayStartUtc;
       final List<ExpenseRow> list =
           await (_db.select(_db.expenses)
                 ..where(
                   ($ExpensesTable t) =>
-                      t.tenantId.equals(staff.tenantId) & t.deletedAt.isNull(),
+                      t.tenantId.equals(staff.tenantId) &
+                      t.deletedAt.isNull() &
+                      t.occurredAt.isBiggerOrEqualValue(shiftStartUtc),
                 )
                 ..orderBy(<OrderingTerm Function($ExpensesTable)>[
                   ($ExpensesTable t) => OrderingTerm.desc(t.occurredAt),
@@ -135,8 +150,11 @@ class ExpensesController extends Notifier<ExpensesState> {
     }
     final DateTime nowUtc = DateTime.now().toUtc();
     final String expenseId = _uuid.v4();
+    final ExpenseCategoryDef catDef = ExpenseCategoryCatalog.byKey(category);
+    final String storageCat = catDef.storageCategory;
+    final String taggedNotes = catDef.applyNoteTag(notes);
     final bool linkedPurchase =
-        category == 'goods' &&
+        storageCat == 'goods' &&
         rawIngredientId != null &&
         rawIngredientId.isNotEmpty &&
         inputQty != null &&
@@ -164,12 +182,12 @@ class ExpensesController extends Notifier<ExpensesState> {
             id: expenseId,
             tenantId: staff.tenantId,
             branchId: Value<String?>(branchId),
-            category: category,
+            category: storageCat,
             amountPiasters: amountPiasters,
             rawIngredientId: Value<String?>(rawIngredientId),
             purchaseQtyBase: Value<int?>(purchaseQtyBase),
             processedByUserId: staff.userId,
-            notes: Value<String>(notes.trim()),
+            notes: Value<String>(taggedNotes),
             occurredAt: Value<DateTime>(nowUtc),
             createdAt: Value<DateTime>(nowUtc),
             updatedAt: Value<DateTime>(nowUtc),
@@ -188,7 +206,7 @@ class ExpensesController extends Notifier<ExpensesState> {
           sourceEntityType: 'expense',
           sourceEntityId: expenseId,
           packSize: packSize,
-          notes: notes.trim(),
+          notes: taggedNotes,
           occurredAtUtc: nowUtc,
         );
       } else {
@@ -197,10 +215,10 @@ class ExpensesController extends Notifier<ExpensesState> {
             id: expenseId,
             tenantId: staff.tenantId,
             branchId: Value<String?>(branchId),
-            category: category,
+            category: storageCat,
             amountPiasters: amountPiasters,
             processedByUserId: staff.userId,
-            notes: Value<String>(notes.trim()),
+            notes: Value<String>(taggedNotes),
             occurredAt: Value<DateTime>(nowUtc),
             createdAt: Value<DateTime>(nowUtc),
             updatedAt: Value<DateTime>(nowUtc),
@@ -213,7 +231,7 @@ class ExpensesController extends Notifier<ExpensesState> {
           sourceEntityType: 'expense',
           sourceEntityId: expenseId,
           processedByUserId: staff.userId,
-          memo: notes.trim().isEmpty ? 'مصروف تشغيلي: $category' : notes.trim(),
+          memo: taggedNotes.isEmpty ? 'مصروف تشغيلي: ${catDef.label}' : taggedNotes,
           postedAtUtc: nowUtc,
           lines: <JournalLineDraft>[
             JournalLineDraft(
@@ -236,7 +254,7 @@ class ExpensesController extends Notifier<ExpensesState> {
         action: 'expense_recorded',
         entityType: 'expense',
         entityId: expenseId,
-        summary: 'تسجيل مصروف ($category): $amountPiasters قرش',
+        summary: 'تسجيل مصروف (${catDef.label}): $amountPiasters قرش',
         createdAtUtc: nowUtc,
       );
     });

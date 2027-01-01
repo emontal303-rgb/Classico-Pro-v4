@@ -1,4 +1,5 @@
 import 'package:classico_pro/core/accounting/business_clock.dart';
+import 'package:classico_pro/core/accounting/ledger_account_codes.dart';
 import 'package:classico_pro/core/database/app_database.dart';
 import 'package:classico_pro/core/printing/report_excel_builder.dart';
 import 'package:classico_pro/core/printing/report_pdf_builder.dart';
@@ -107,6 +108,7 @@ class ReportsService {
       visibleRows = recomputed;
       netProfit = psRev + loungeRev - expenses - salaries;
     }
+    final channels = await _sumPaymentChannels(tenantId, filter);
     sw.stop();
     return ReportSummaryResult(
       psRevenuePiasters: psRev,
@@ -115,10 +117,65 @@ class ReportsService {
       expensesPiasters: expenses,
       salariesPiasters: salaries,
       netProfitPiasters: netProfit,
+      cashNetPiasters: channels.cash,
+      instapayNetPiasters: channels.instapay,
+      walletNetPiasters: channels.wallet,
+      creditIssuedPiasters: channels.creditIssued,
       statementRows: visibleRows,
       elapsedMs: sw.elapsedMilliseconds,
       isStatementTruncated: stmt.truncated,
     );
+  }
+
+  Future<({int cash, int instapay, int wallet, int creditIssued})>
+  _sumPaymentChannels(String tenantId, ReportFilter f) async {
+    final List<String> where = <String>['je.tenant_id = ?'];
+    final List<Variable<Object>> vars = <Variable<Object>>[Variable.withString(tenantId)];
+    if (f.branchId != null) {
+      where.add('je.branch_id = ?');
+      vars.add(Variable.withString(f.branchId!));
+    }
+    if (f.staffUserId != null) {
+      where.add('je.processed_by_user_id = ?');
+      vars.add(Variable.withString(f.staffUserId!));
+    }
+    if (f.fromUtc != null) {
+      where.add('je.posted_at >= ?');
+      vars.add(Variable.withString(f.fromUtc!.toUtc().toIso8601String()));
+    }
+    if (f.toUtc != null) {
+      where.add('je.posted_at < ?');
+      vars.add(Variable.withString(f.toUtc!.toUtc().toIso8601String()));
+    }
+    final List<QueryRow> rows = await db
+        .customSelect(
+          'SELECT la.code AS code, '
+          'COALESCE(SUM(jl.amount_piasters), 0) AS net_sum, '
+          "COALESCE(SUM(CASE WHEN je.entry_kind = 'credit_sale' AND jl.amount_piasters > 0 THEN jl.amount_piasters ELSE 0 END), 0) AS credit_sum "
+          'FROM journal_lines jl '
+          'JOIN journal_entries je ON je.id = jl.journal_entry_id '
+          'JOIN ledger_accounts la ON la.id = jl.account_id '
+          'WHERE ${where.join(' AND ')} '
+          'AND la.code IN (?, ?, ?, ?) '
+          'GROUP BY la.code;',
+          variables: <Variable<Object>>[
+            ...vars,
+            Variable.withString(LedgerAccountCodes.cashDrawer),
+            Variable.withString(LedgerAccountCodes.instapay),
+            Variable.withString(LedgerAccountCodes.vodafoneCash),
+            Variable.withString(LedgerAccountCodes.customerReceivables),
+          ],
+        )
+        .get();
+    int cash = 0, instapay = 0, wallet = 0, creditIssued = 0;
+    for (final QueryRow r in rows) {
+      final String code = r.read<String>('code');
+      if (code == LedgerAccountCodes.cashDrawer) cash = r.read<int>('net_sum');
+      if (code == LedgerAccountCodes.instapay) instapay = r.read<int>('net_sum');
+      if (code == LedgerAccountCodes.vodafoneCash) wallet = r.read<int>('net_sum');
+      if (code == LedgerAccountCodes.customerReceivables) creditIssued = r.read<int>('credit_sum');
+    }
+    return (cash: cash, instapay: instapay, wallet: wallet, creditIssued: creditIssued);
   }
 
   ReportPdfDocument toPdfDocument({

@@ -106,9 +106,32 @@ Deno.serve(async (req: Request) => {
     }
     const { data, error } = await reqBuilder;
     if (error) return jsonResponse({ error: safeErrorMessage(error.message, "Query failed.") }, 400, true);
+    const controls = (data ?? []) as Array<Record<string, unknown>>;
+    const masterSerials = controls
+      .map((r) => String(r.device_serial ?? "").trim())
+      .filter((s) => s.length > 0);
+    const linkedByMaster = new Map<string, Array<Record<string, unknown>>>();
+    if (masterSerials.length > 0) {
+      const { data: grants } = await admin
+        .from("linked_device_grants")
+        .select("master_serial, employee_serial, employee_name, platform, role, is_active, updated_at")
+        .in("master_serial", masterSerials)
+        .eq("is_active", true)
+        .order("updated_at", { ascending: false });
+      for (const g of (grants ?? []) as Array<Record<string, unknown>>) {
+        const ms = String(g.master_serial ?? "").trim();
+        if (!ms) continue;
+        const list = linkedByMaster.get(ms) ?? [];
+        list.push(g);
+        linkedByMaster.set(ms, list);
+      }
+    }
     return jsonResponse({
       server_now_utc: serverNowIso,
-      controls: (data ?? []).map((r) => decorateControl(r as Record<string, unknown>, serverNow)),
+      controls: controls.map((r) => ({
+        ...decorateControl(r, serverNow),
+        linked_devices: linkedByMaster.get(String(r.device_serial ?? "").trim()) ?? [],
+      })),
     }, 200, true);
   }
 

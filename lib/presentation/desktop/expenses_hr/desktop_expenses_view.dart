@@ -71,10 +71,12 @@ class _DesktopExpensesViewState extends ConsumerState<DesktopExpensesView> {
     final List<ExpenseRow> filtered = st.expenses
         .where((ExpenseRow e) {
           if (q.isEmpty) return true;
-          final String catLabel = ExpenseCategoryCatalog.byKey(e.category).label;
+          final ExpenseCategoryDef cat =
+              ExpenseCategoryCatalog.resolveForExpense(e.category, e.notes);
+          final String noteText = ExpenseCategoryCatalog.displayNotes(e.notes);
           final String actor = st.staffNames[e.processedByUserId] ?? '';
-          return catLabel.toLowerCase().contains(q) ||
-              e.notes.toLowerCase().contains(q) ||
+          return cat.label.toLowerCase().contains(q) ||
+              noteText.toLowerCase().contains(q) ||
               actor.toLowerCase().contains(q);
         })
         .toList(growable: false);
@@ -100,7 +102,16 @@ class _DesktopExpensesViewState extends ConsumerState<DesktopExpensesView> {
                   ),
                 ),
               ),
-              const Spacer(),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Text(
+                  'مصروفات الوردية الحالية · تُؤرشف تلقائياً عند تقفيل اليومية',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(fontSize: 12, color: tokens.textMuted),
+                ),
+              ),
+              const SizedBox(width: 10),
               Container(
                 padding: const EdgeInsetsDirectional.symmetric(
                   horizontal: 14,
@@ -143,9 +154,10 @@ class _DesktopExpensesViewState extends ConsumerState<DesktopExpensesView> {
                   rows: filtered
                       .map((ExpenseRow e) {
                         final ExpenseCategoryDef cat =
-                            ExpenseCategoryCatalog.byKey(e.category);
+                            ExpenseCategoryCatalog.resolveForExpense(e.category, e.notes);
+                        final String cleanNotes = ExpenseCategoryCatalog.displayNotes(e.notes);
                         final (Color fg, Color bg) =
-                            ExpenseCategoryCatalog.badgeColors(tokens, e.category);
+                            ExpenseCategoryCatalog.badgeColors(tokens, cat.key);
                         return DesktopGridRow(
                           key: ValueKey<String>(e.id),
                           cells: <Widget>[
@@ -160,25 +172,35 @@ class _DesktopExpensesViewState extends ConsumerState<DesktopExpensesView> {
                             Container(
                               padding: const EdgeInsetsDirectional.symmetric(
                                 horizontal: 8,
-                                vertical: 3,
+                                vertical: 4,
                               ),
                               decoration: BoxDecoration(
                                 color: bg,
                                 borderRadius: BorderRadius.circular(12),
                               ),
-                              child: Text(
-                                cat.label,
-                                style: TextStyle(
-                                  color: fg,
-                                  fontSize: 12,
-                                  fontWeight: FontWeight.w700,
-                                ),
+                              child: Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: <Widget>[
+                                  AppIcons.build(cat.icon, size: 14, color: fg),
+                                  const SizedBox(width: 5),
+                                  Flexible(
+                                    child: Text(
+                                      cat.label,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: TextStyle(
+                                        color: fg,
+                                        fontSize: 12,
+                                        fontWeight: FontWeight.w700,
+                                      ),
+                                    ),
+                                  ),
+                                ],
                               ),
                             ),
                             Tooltip(
-                              message: e.notes,
+                              message: cleanNotes,
                               child: Text(
-                                e.isVoided ? '[ملغى بقيد عكسي] ${e.notes}' : e.notes,
+                                e.isVoided ? '[ملغى بقيد عكسي] $cleanNotes' : (cleanNotes.isEmpty ? '—' : cleanNotes),
                                 maxLines: 1,
                                 overflow: TextOverflow.ellipsis,
                                 style: e.isVoided
@@ -224,7 +246,9 @@ class _DesktopExpensesViewState extends ConsumerState<DesktopExpensesView> {
                         );
                       })
                       .toList(growable: false),
-                  emptyChild: const Center(child: Text('لا توجد مصروفات مسجلة.')),
+                  emptyChild: const Center(
+                    child: Text('لا توجد مصروفات للوردية الحالية. (المصروفات السابقة محفوظة في الأرشيف)'),
+                  ),
                 ),
               ),
             ),

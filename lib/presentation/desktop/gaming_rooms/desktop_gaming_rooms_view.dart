@@ -1,12 +1,11 @@
 import 'dart:async';
 
-import 'package:classico_pro/core/accounting/money.dart';
 import 'package:classico_pro/core/database/app_database.dart';
 import 'package:classico_pro/core/operations/gaming_rooms_controller.dart';
-import 'package:classico_pro/core/theme/app_tokens.dart';
 import 'package:classico_pro/core/transfers/transfer_models.dart';
 import 'package:classico_pro/core/ui_services/queued_dialog_service.dart';
 import 'package:classico_pro/core/ui_services/toast_service.dart';
+import 'package:classico_pro/presentation/desktop/common/desktop_orders_summary_dialog.dart';
 import 'package:classico_pro/presentation/desktop/common/desktop_resizable_split.dart';
 import 'package:classico_pro/presentation/desktop/gaming_rooms/desktop_room_dialogs.dart';
 import 'package:classico_pro/presentation/desktop/gaming_rooms/desktop_room_side_panel.dart';
@@ -229,43 +228,32 @@ class _DesktopGamingRoomsViewState
   }
 
   void _showAllOrdersDialog(GamingRoomVm room) {
-    final AppTokens tokens = AppTokens.of(context);
     unawaited(
-      showDialog<void>(
+      showDesktopOrdersSummaryDialog(
         context: context,
-        builder: (BuildContext ctx) => AlertDialog(
-          title: Text('ملخص طلبات ${room.device.name}'),
-          content: SizedBox(
-            width: 380,
-            child: room.orders.isEmpty
-                ? const Text('لا توجد طلبات مسجلة.')
-                : Column(
-                    mainAxisSize: MainAxisSize.min,
-                    children: room.orders
-                        .map(
-                          (SessionOrderRow o) => ListTile(
-                            dense: true,
-                            title: Text(o.itemNameSnapshot),
-                            subtitle: Text('الكمية: ${o.qty}'),
-                            trailing: Text(
-                              Money.fromPiasters(o.totalPiasters).formatEgp(),
-                              style: TextStyle(
-                                color: tokens.accent,
-                                fontWeight: FontWeight.w700,
-                              ),
-                            ),
-                          ),
-                        )
-                        .toList(growable: false),
-                  ),
-          ),
-          actions: <Widget>[
-            TextButton(
-              onPressed: () => Navigator.of(ctx).pop(),
-              child: const Text('إغلاق'),
+        sourceLabel: room.device.name,
+        totalPiasters: room.ordersTotalPiasters,
+        items: room.orders
+            .map(
+              (SessionOrderRow o) => DesktopOrderLineVm(
+                id: o.id,
+                name: o.itemNameSnapshot,
+                qty: o.qty,
+                unitPricePiasters: o.unitPricePiasters,
+                totalPiasters: o.totalPiasters,
+              ),
+            )
+            .toList(growable: false),
+        onRemove: (DesktopOrderLineVm line) {
+          final SessionRow? s = room.runningSession;
+          if (s == null) return;
+          unawaited(
+            ref.read(gamingRoomsProvider.notifier).removeOrder(
+              sessionId: s.id,
+              orderId: line.id,
             ),
-          ],
-        ),
+          );
+        },
       ),
     );
   }

@@ -1,7 +1,9 @@
 import 'package:classico_pro/core/backup/backups_list_controller.dart';
 import 'package:classico_pro/core/icons/app_icons.dart';
+import 'package:classico_pro/core/settings/system_admin_controller.dart';
 import 'package:classico_pro/core/theme/app_tokens.dart';
 import 'package:classico_pro/core/theme/app_typography.dart';
+import 'package:classico_pro/presentation/mobile/settings/mobile_import_backup_button.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:path/path.dart' as p;
@@ -109,12 +111,57 @@ class _MobileBackupsPanelState extends ConsumerState<MobileBackupsPanel> {
                     () => ref.read(backupsListProvider.notifier).restoreCloudBackup(e),
                   ),
                 ),
-            const SizedBox(height: 12),
+            const SizedBox(height: 14),
             Text(
               'النسخ المحلية (${st.localItems.length})',
               style: TextStyle(fontWeight: FontWeight.w800, color: tokens.success),
             ),
-            const SizedBox(height: 6),
+            const SizedBox(height: 8),
+            Row(
+              children: <Widget>[
+                Expanded(
+                  child: SizedBox(
+                    height: 48,
+                    child: FilledButton.icon(
+                      style: FilledButton.styleFrom(
+                        backgroundColor: tokens.success,
+                        foregroundColor: tokens.canvas,
+                      ),
+                      onPressed: (!widget.canEdit || st.isBusy)
+                          ? null
+                          : () async {
+                              await ref
+                                  .read(systemAdminProvider.notifier)
+                                  .createLocalBackupNow();
+                              if (mounted) {
+                                await ref
+                                    .read(backupsListProvider.notifier)
+                                    .refresh();
+                              }
+                            },
+                      icon: AppIcons.build(
+                        AppIcons.download,
+                        size: 17,
+                        color: tokens.canvas,
+                      ),
+                      label: const FittedBox(
+                        fit: BoxFit.scaleDown,
+                        child: Text('حفظ نسخة محلية', maxLines: 1),
+                      ),
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: MobileSaveBackupToPathButton(
+                    enabled: widget.canEdit && !st.isBusy,
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 8),
+            MobileImportBackupButton(enabled: widget.canEdit && !st.isBusy),
+            const SizedBox(height: 8),
             if (st.localItems.isEmpty)
               Text('لا توجد نسخ محلية محفوظة بعد.', style: Theme.of(context).textTheme.bodySmall)
             else

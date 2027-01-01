@@ -186,3 +186,92 @@ class ShiftBreakdownTile extends StatelessWidget {
     );
   }
 }
+
+/// Payment-method breakdown card shown during Z-Report closing so the cashier
+/// can immediately verify Cash, InstaPay, Wallet Cash, Credit & Total collected.
+class ShiftPaymentMethodsCard extends StatelessWidget {
+  const ShiftPaymentMethodsCard({super.key, required this.state});
+  final ShiftJournalState state;
+
+  @override
+  Widget build(BuildContext context) {
+    final AppTokens t = AppTokens.of(context);
+    final Color accentFg = t.isDark ? t.accent : t.accentStrong;
+    return Container(
+      padding: const EdgeInsetsDirectional.all(12),
+      decoration: BoxDecoration(
+        color: t.surface,
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: t.borderSubtle),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: <Widget>[
+          Text(
+            'الحالة المالية حسب طرق الدفع',
+            style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w800, color: t.textPrimary),
+          ),
+          const SizedBox(height: 8),
+          _MethodLine(AppIcons.money, 'نقدي (الدرج)', state.expectedCashPiasters, accentFg),
+          const SizedBox(height: 5),
+          _MethodLine(AppIcons.bank, 'إنستاباي', state.instapayNetPiasters, t.info),
+          const SizedBox(height: 5),
+          _MethodLine(AppIcons.wallet, 'محفظة كاش', state.walletNetPiasters, t.purple),
+          if (state.creditIssuedPiasters > 0) ...<Widget>[
+            const SizedBox(height: 5),
+            _MethodLine(AppIcons.creditCard, 'آجل مسجّل', state.creditIssuedPiasters, t.danger),
+          ],
+          Divider(color: t.borderSubtle, height: 14),
+          _MethodLine(
+            AppIcons.coins,
+            'إجمالي المحصّل (كل الطرق)',
+            state.totalLiquidNetPiasters,
+            t.success,
+            bold: true,
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _MethodLine extends StatelessWidget {
+  const _MethodLine(this.icon, this.label, this.piasters, this.color, {this.bold = false});
+  final AppIcon icon;
+  final String label;
+  final int piasters;
+  final Color color;
+  final bool bold;
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      children: <Widget>[
+        AppIcons.build(icon, size: 16, color: color),
+        const SizedBox(width: 8),
+        Expanded(
+          child: Text(
+            label,
+            style: TextStyle(
+              fontSize: bold ? 13 : 12.2,
+              fontWeight: bold ? FontWeight.w800 : FontWeight.w600,
+            ),
+          ),
+        ),
+        Directionality(
+          textDirection: TextDirection.ltr,
+          child: Text(
+            Money.fromPiasters(piasters).formatEgp(),
+            style: AppTypography.tabular(
+              TextStyle(
+                fontSize: bold ? 14 : 12.8,
+                fontWeight: FontWeight.w800,
+                color: color,
+              ),
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+}

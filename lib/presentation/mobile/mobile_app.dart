@@ -1,5 +1,8 @@
+import 'dart:async';
+
 import 'package:classico_pro/app/app_providers.dart';
 import 'package:classico_pro/core/backup/backup_scheduler.dart';
+import 'package:classico_pro/core/security/incoming_link_watcher.dart';
 import 'package:classico_pro/core/security/license_models.dart';
 import 'package:classico_pro/core/security/license_service.dart';
 import 'package:classico_pro/core/security/staff_session.dart';
@@ -9,6 +12,7 @@ import 'package:classico_pro/core/theme/app_typography.dart';
 import 'package:classico_pro/core/ui_services/queued_dialog_service.dart';
 import 'package:classico_pro/core/updates/update_controller.dart';
 import 'package:classico_pro/presentation/mobile/auth/mobile_auth_gate.dart';
+import 'package:classico_pro/presentation/mobile/licensing/mobile_incoming_link_dialog.dart';
 import 'package:classico_pro/presentation/mobile/licensing/mobile_license_lock_screen.dart';
 import 'package:classico_pro/presentation/mobile/overlays/mobile_dialog_host.dart';
 import 'package:classico_pro/presentation/mobile/overlays/mobile_toast_host.dart';
@@ -45,6 +49,7 @@ class _MobileAppState extends ConsumerState<MobileApp> {
         ref.read(updateProvider.notifier).startScheduledChecks();
         ref.read(backupSchedulerProvider.notifier).start();
         ref.read(syncProvider.notifier).startAutoSync();
+        ref.read(incomingLinkWatcherProvider.notifier).start();
       });
     }
   }
@@ -123,11 +128,34 @@ class _MobileOverlayFrame extends ConsumerStatefulWidget {
 
 class _MobileOverlayFrameState extends ConsumerState<_MobileOverlayFrame> {
   late final OverlayEntry _entry;
+  bool _linkDialogOpen = false;
 
   @override
   void initState() {
     super.initState();
     _entry = OverlayEntry(builder: _buildStack);
+  }
+
+  void _maybePromptIncomingLink(
+    BuildContext context,
+    WidgetRef ref,
+    IncomingLinkState next,
+  ) {
+    final IncomingLinkRequest? req = next.nextToPrompt;
+    if (req == null || _linkDialogOpen) return;
+    _linkDialogOpen = true;
+    ref.read(incomingLinkWatcherProvider.notifier).dismissTemporarily(req.id);
+    WidgetsBinding.instance.addPostFrameCallback((Duration _) {
+      if (!mounted) {
+        _linkDialogOpen = false;
+        return;
+      }
+      unawaited(
+        showMobileIncomingLinkDialog(context, ref, req).whenComplete(() {
+          _linkDialogOpen = false;
+        }),
+      );
+    });
   }
 
   @override
@@ -143,6 +171,11 @@ class _MobileOverlayFrameState extends ConsumerState<_MobileOverlayFrame> {
   Widget _buildStack(BuildContext context) {
     return Consumer(
       builder: (BuildContext context, WidgetRef ref, Widget? _) {
+        ref.listen<IncomingLinkState>(
+          incomingLinkWatcherProvider,
+          (IncomingLinkState? _, IncomingLinkState next) =>
+              _maybePromptIncomingLink(context, ref, next),
+        );
         final LicenseState license = ref.watch(licenseProvider);
         final StaffSession? staff = ref.watch(activeStaffSessionProvider);
         final bool licenseLocked = !license.isHydrating && !license.isAllowed;

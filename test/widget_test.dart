@@ -80,12 +80,13 @@ void main() {
       await tester.pumpAndSettle();
 
       for (final String tab in const <String>[
+        'الرئيسية',
         'الأجهزة',
         'الصالة',
         'العملاء',
         'المصروفات',
         'الأرشيف',
-        'القائمة',
+        'الأصناف',
         'الأذرع',
         'الإدارة',
       ]) {

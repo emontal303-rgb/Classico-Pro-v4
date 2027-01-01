@@ -15,6 +15,7 @@ import 'package:classico_pro/core/security/license_service.dart';
 import 'package:classico_pro/core/security/rbac_catalog.dart';
 import 'package:classico_pro/core/security/staff_session.dart';
 import 'package:classico_pro/core/sync/sync_controller.dart';
+import 'package:classico_pro/core/ui_services/app_restart_service.dart';
 import 'package:classico_pro/core/ui_services/toast_service.dart';
 import 'package:drift/drift.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -284,28 +285,25 @@ class SystemAdminController extends Notifier<SystemAdminState> {
         final String summary = rep.toArabicSummary();
         ref.read(authProvider.notifier).logout();
         await ref.read(authProvider.notifier).hydrate();
-        if (ref.mounted) {
-          state = state.copyWith(isBusy: false, statusMessage: summary);
-        }
+        if (ref.mounted) state = state.copyWith(isBusy: false, statusMessage: summary);
+        ref.read(toastProvider.notifier).success('$summary\nسيتم إعادة تشغيل البرنامج تلقائياً...', title: 'استيراد نسخة احتياطية');
+        AppRestartService.scheduleRestart(delay: const Duration(milliseconds: 2200));
         return (summary: summary, error: null);
       }
-
       final RestoreResult res = await engine.restoreFromFile(file);
       await refresh();
-      final String summary =
-          'تمت استعادة النسخة بنجاح (${res.restoredRecords} سجل).';
-      if (ref.mounted) {
-        state = state.copyWith(isBusy: false, statusMessage: summary);
-      }
+      final String summary = 'تمت استعادة النسخة بنجاح (${res.restoredRecords} سجل). سيتم إعادة تشغيل البرنامج تلقائياً...';
+      if (ref.mounted) state = state.copyWith(isBusy: false, statusMessage: summary);
+      ref.read(toastProvider.notifier).success(summary, title: 'استعادة البيانات');
+      AppRestartService.scheduleRestart();
       return (summary: summary, error: null);
     } on Exception catch (e) {
       final String msg = 'فشل استيراد النسخة: $e';
       if (ref.mounted) state = state.copyWith(isBusy: false, errorMessage: msg);
       return (summary: null, error: msg);
     } on StateError catch (e) {
-      final String msg = e.message;
-      if (ref.mounted) state = state.copyWith(isBusy: false, errorMessage: msg);
-      return (summary: null, error: msg);
+      if (ref.mounted) state = state.copyWith(isBusy: false, errorMessage: e.message);
+      return (summary: null, error: e.message);
     }
   }
 
@@ -313,12 +311,8 @@ class SystemAdminController extends Notifier<SystemAdminState> {
   /// Always saves a pre-reset `.cbk.gz` safety snapshot before wiping!
   Future<String?> performFactoryReset(String confirmationWord) async {
     final StaffSession? session = _staff;
-    if (session == null || !session.isAdmin) {
-      return 'إعادة ضبط المصنع متاحة للمدير فقط.';
-    }
-    if (confirmationWord.trim() != 'RESET') {
-      return 'يجب كتابة كلمة RESET بالإنجليزية بالضبط للتأكيد.';
-    }
+    if (session == null || !session.isAdmin) return 'إعادة ضبط المصنع متاحة للمدير فقط.';
+    if (confirmationWord.trim() != 'RESET') return 'يجب كتابة كلمة RESET بالإنجليزية بالضبط للتأكيد.';
     state = state.copyWith(isBusy: true, clearError: true, clearStatus: true);
     try {
       final BackupEngine engine = await _backupEngine();
@@ -331,6 +325,10 @@ class SystemAdminController extends Notifier<SystemAdminState> {
       ref.read(readOnlyBranchViewProvider.notifier).setReadOnly(false);
       ref.read(authProvider.notifier).logout();
       await ref.read(authProvider.notifier).hydrate();
+      const String okMsg = 'تمت إعادة ضبط المصنع بنجاح. سيتم إعادة تشغيل البرنامج تلقائياً...';
+      if (ref.mounted) state = state.copyWith(isBusy: false, statusMessage: okMsg);
+      ref.read(toastProvider.notifier).success(okMsg, title: 'ضبط المصنع');
+      AppRestartService.scheduleRestart();
       return null;
     } on Exception catch (e) {
       if (ref.mounted) {

@@ -109,25 +109,27 @@ class _DesktopBackupsPanelState extends ConsumerState<DesktopBackupsPanel> {
                     icon: AppIcons.hardDrive,
                     color: tokens.success,
                     actions: <Widget>[
-                      FilledButton.icon(
-                        style: FilledButton.styleFrom(
-                          backgroundColor: tokens.success,
-                          foregroundColor: tokens.canvas,
-                        ),
-                        onPressed: (!widget.canWrite || busy)
-                            ? null
-                            : () async {
-                                await ref
-                                    .read(systemAdminProvider.notifier)
-                                    .createLocalBackupNow();
-                                if (mounted) {
-                                  await ref.read(backupsListProvider.notifier).refresh();
-                                }
-                              },
-                        icon: AppIcons.build(AppIcons.download, size: 15, color: tokens.canvas),
-                        label: const Text('حفظ نسخة محلية'),
+                      Row(
+                        children: <Widget>[
+                          Expanded(
+                            child: FilledButton.icon(
+                              style: FilledButton.styleFrom(backgroundColor: tokens.success, foregroundColor: tokens.canvas),
+                              onPressed: (!widget.canWrite || busy)
+                                  ? null
+                                  : () async {
+                                      await ref.read(systemAdminProvider.notifier).createLocalBackupNow();
+                                      if (mounted) await ref.read(backupsListProvider.notifier).refresh();
+                                    },
+                              icon: AppIcons.build(AppIcons.download, size: 15, color: tokens.canvas),
+                              label: const FittedBox(fit: BoxFit.scaleDown, child: Text('حفظ نسخة محلية', maxLines: 1)),
+                            ),
+                          ),
+                          const SizedBox(width: 8),
+                          Expanded(child: DesktopSaveBackupToPathButton(enabled: widget.canWrite && !busy)),
+                        ],
                       ),
-                      DesktopImportBackupButton(enabled: widget.canWrite && !busy),
+                      const SizedBox(height: 8),
+                      SizedBox(width: double.infinity, child: DesktopImportBackupButton(enabled: widget.canWrite && !busy)),
                     ],
                     emptyText: 'لا توجد نسخ محلية محفوظة بعد.',
                     children: st.localItems
@@ -288,7 +290,10 @@ class _BackupColumnCard extends StatelessWidget {
             ],
           ),
           const SizedBox(height: 10),
-          Wrap(spacing: 8, runSpacing: 8, children: actions),
+          Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: actions,
+          ),
           const SizedBox(height: 10),
           Divider(color: tokens.borderSubtle, height: 1),
           const SizedBox(height: 8),

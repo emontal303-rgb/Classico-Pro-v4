@@ -127,6 +127,20 @@ class _DesktopJournalTabState extends ConsumerState<DesktopJournalTab> {
             _ShiftKpi('الصافي المتوقع', state.netPiasters, tokens.success, tokens.successSoft),
           ],
         ),
+        const SizedBox(height: 8),
+        Row(
+          children: <Widget>[
+            _ShiftKpi('نقدي (الدرج)', state.expectedCashPiasters, tokens.isDark ? tokens.accent : tokens.accentStrong, tokens.surfaceElevated),
+            const SizedBox(width: 8),
+            _ShiftKpi('إنستاباي', state.instapayNetPiasters, tokens.info, tokens.surfaceElevated),
+            const SizedBox(width: 8),
+            _ShiftKpi('محفظة كاش', state.walletNetPiasters, tokens.purple, tokens.surfaceElevated),
+            const SizedBox(width: 8),
+            _ShiftKpi('آجل مسجّل', state.creditIssuedPiasters, tokens.danger, tokens.surfaceElevated),
+            const SizedBox(width: 8),
+            _ShiftKpi('إجمالي المحصّل', state.totalLiquidNetPiasters, tokens.success, tokens.successSoft),
+          ],
+        ),
         const SizedBox(height: 10),
         Expanded(
           child: Container(

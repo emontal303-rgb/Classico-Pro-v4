@@ -201,7 +201,10 @@ class _DesktopCustomersViewState extends ConsumerState<DesktopCustomersView> {
                                     foregroundColor: tokens.isDark ? tokens.accent : tokens.accentStrong,
                                     minimumSize: const Size(0, 34),
                                     padding: const EdgeInsetsDirectional.symmetric(horizontal: 12),
-                                    textStyle: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w800),
+                                    textStyle: Theme.of(context).textTheme.labelMedium?.copyWith(
+                                      fontSize: 12.5,
+                                      fontWeight: FontWeight.w800,
+                                    ),
                                   ),
                                   onPressed: () => unawaited(
                                     showDialog<void>(

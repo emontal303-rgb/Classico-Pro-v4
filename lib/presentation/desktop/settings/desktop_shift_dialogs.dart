@@ -179,6 +179,8 @@ class _DesktopCloseShiftDialogState extends State<_DesktopCloseShiftDialog> {
                   ],
                 ),
                 const SizedBox(height: 12),
+                ShiftPaymentMethodsCard(state: s),
+                const SizedBox(height: 10),
                 Container(
                   padding: const EdgeInsetsDirectional.all(14),
                   decoration: BoxDecoration(
