@@ -210,17 +210,24 @@ class _DesktopTournamentsDialogState
                     child: const Text('أرشفة'),
                   ),
                 if (isAdmin)
-                  IconButton(
-                    tooltip: 'حذف البطولة ورد المدفوعات',
+                  OutlinedButton.icon(
+                    style: OutlinedButton.styleFrom(
+                      foregroundColor: t.danger,
+                      side: BorderSide(color: t.danger.withValues(alpha: 0.5)),
+                    ),
                     onPressed: () async {
                       final bool ok = await ref.read(queuedDialogProvider.notifier).showConfirm(
                         title: 'حذف البطولة',
-                        message: 'سيتم حذف البطولة ورد جميع المدفوعات لحساباتها الأصلية بقيد عكسي.',
+                        message: 'سيتم حذف بطولة «${d.tournament.title}» ورد جميع المدفوعات لحساباتها الأصلية بقيد عكسي.',
                         tone: DialogTone.danger,
+                        confirmLabel: 'حذف البطولة',
                       );
-                      if (ok && mounted) await _guard(() => ref.read(tournamentsProvider.notifier).deleteTournament(d.tournament.id));
+                      if (!ok || !mounted) return;
+                      await _guard(() => ref.read(tournamentsProvider.notifier).deleteTournament(d.tournament.id));
+                      if (mounted) ref.read(toastProvider.notifier).success('تم حذف البطولة ورد المدفوعات بنجاح.');
                     },
-                    icon: AppIcons.build(AppIcons.delete, size: 18, color: t.danger),
+                    icon: AppIcons.build(AppIcons.delete, size: 16, color: t.danger),
+                    label: const Text('حذف البطولة'),
                   ),
               ],
             ),

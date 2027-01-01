@@ -315,7 +315,7 @@ class TournamentsState {
     this.allPayments = const <TournamentPaymentRow>[],
     this.isLoading = false,
     this.errorMessage,
-    this.publicBaseUrl = 'https://classico-pro.github.io/tournaments/register',
+    this.publicBaseUrl = 'https://emontal303-rgb.github.io/Classico-Pro-v4/',
   });
 
   final List<TournamentRow> tournaments;

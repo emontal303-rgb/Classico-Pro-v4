@@ -31,6 +31,43 @@ class _MobileTournamentsSheetState
     Future<void>.microtask(() => ref.read(tournamentsProvider.notifier).refresh());
   }
 
+  Future<void> _confirmDeleteTournament(TournamentDetailVm d) async {
+    final AppTokens t = AppTokens.of(context);
+    final bool? ok = await showDialog<bool>(
+      context: context,
+      builder: (BuildContext ctx) => AlertDialog(
+        title: const Text('حذف البطولة'),
+        content: Text(
+          'هل تريد حذف بطولة «${d.tournament.title}»؟\n'
+          'سيتم رد جميع المدفوعات لحساباتها الأصلية بقيد عكسي.',
+        ),
+        actions: <Widget>[
+          TextButton(
+            onPressed: () => Navigator.of(ctx).pop(false),
+            child: const Text('إلغاء'),
+          ),
+          FilledButton(
+            style: FilledButton.styleFrom(
+              backgroundColor: t.danger,
+              foregroundColor: Theme.of(ctx).colorScheme.onError,
+            ),
+            onPressed: () => Navigator.of(ctx).pop(true),
+            child: const Text('حذف البطولة'),
+          ),
+        ],
+      ),
+    );
+    if (ok != true || !mounted) return;
+    try {
+      await ref.read(tournamentsProvider.notifier).deleteTournament(d.tournament.id);
+      if (mounted) {
+        ref.read(toastProvider.notifier).success('تم حذف البطولة ورد المدفوعات بنجاح.');
+      }
+    } on Exception catch (e) {
+      if (mounted) ref.read(toastProvider.notifier).error('$e');
+    }
+  }
+
   Future<void> _addQuickPlayer(TournamentDetailVm d) async {
     final TextEditingController nickCtrl = TextEditingController();
     await showModalBottomSheet<void>(
@@ -85,13 +122,20 @@ class _MobileTournamentsSheetState
     final AppTokens t = AppTokens.of(context);
     final TournamentsState st = ref.watch(tournamentsProvider);
     final TournamentDetailVm? d = st.selectedDetail;
-    final String businessName =
-        ref.watch(activeStaffSessionProvider)?.businessName ?? 'Classico Pro';
+    final StaffSession? session = ref.watch(activeStaffSessionProvider);
+    final bool isAdmin = session?.isAdmin ?? false;
+    final String businessName = session?.businessName ?? 'Classico Pro';
 
     return Scaffold(
       appBar: AppBar(
         title: const Text('البطولات'),
         actions: <Widget>[
+          if (d != null && isAdmin)
+            IconButton(
+              tooltip: 'حذف البطولة ورد المدفوعات',
+              onPressed: () => unawaited(_confirmDeleteTournament(d)),
+              icon: AppIcons.build(AppIcons.delete, size: 22, color: t.danger),
+            ),
           IconButton(
             tooltip: 'بطولة جديدة',
             onPressed: () => unawaited(showMobileCreateTournamentSheet(context, ref)),

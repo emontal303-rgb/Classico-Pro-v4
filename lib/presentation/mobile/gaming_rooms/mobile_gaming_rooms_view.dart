@@ -236,21 +236,30 @@ class _MobileGamingRoomsViewState extends ConsumerState<MobileGamingRoomsView> {
                 child: ConstrainedBox(
                   constraints: const BoxConstraints(minHeight: 48),
                   child: FilledButton.icon(
+                    style: FilledButton.styleFrom(
+                      padding: const EdgeInsetsDirectional.symmetric(
+                        horizontal: 8,
+                        vertical: 10,
+                      ),
+                    ),
                     onPressed: () => unawaited(_addAuto('playstation')),
                     icon: AppIcons.build(
                       AppIcons.add,
-                      size: 18,
+                      size: 16,
                       color: tokens.onAccent,
                     ),
-                    label: const Text(
-                      'جهاز PS',
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
+                    label: const FittedBox(
+                      fit: BoxFit.scaleDown,
+                      child: Text(
+                        'جهاز PS',
+                        maxLines: 1,
+                        softWrap: false,
+                      ),
                     ),
                   ),
                 ),
               ),
-              const SizedBox(width: 8),
+              const SizedBox(width: 6),
               Expanded(
                 flex: 4,
                 child: ConstrainedBox(
@@ -259,37 +268,53 @@ class _MobileGamingRoomsViewState extends ConsumerState<MobileGamingRoomsView> {
                     style: FilledButton.styleFrom(
                       backgroundColor: tokens.purple,
                       foregroundColor: Theme.of(context).colorScheme.onSecondary,
+                      padding: const EdgeInsetsDirectional.symmetric(
+                        horizontal: 8,
+                        vertical: 10,
+                      ),
                     ),
                     onPressed: () => unawaited(_openAddTableSheet()),
                     icon: AppIcons.build(
                       AppIcons.add,
-                      size: 18,
+                      size: 16,
                       color: Theme.of(context).colorScheme.onSecondary,
                     ),
-                    label: const Text(
-                      'إضافة ترابيزة',
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
+                    label: const FittedBox(
+                      fit: BoxFit.scaleDown,
+                      child: Text(
+                        'إضافة ترابيزة',
+                        maxLines: 1,
+                        softWrap: false,
+                      ),
                     ),
                   ),
                 ),
               ),
-              const SizedBox(width: 8),
+              const SizedBox(width: 6),
               Expanded(
                 flex: 3,
                 child: ConstrainedBox(
                   constraints: const BoxConstraints(minHeight: 48),
                   child: OutlinedButton.icon(
+                    style: OutlinedButton.styleFrom(
+                      padding: const EdgeInsetsDirectional.symmetric(
+                        horizontal: 8,
+                        vertical: 10,
+                      ),
+                    ),
                     onPressed: () => unawaited(_openAddOtherDialog()),
                     icon: AppIcons.build(
                       AppIcons.house,
-                      size: 18,
+                      size: 16,
                       color: tokens.textPrimary,
                     ),
-                    label: const Text(
-                      'أخرى',
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
+                    label: const FittedBox(
+                      fit: BoxFit.scaleDown,
+                      child: Text(
+                        'أخرى',
+                        maxLines: 1,
+                        softWrap: false,
+                      ),
                     ),
                   ),
                 ),
