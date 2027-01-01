@@ -10,7 +10,7 @@ abstract final class AppConfig {
   static const String appName = 'Classico Pro';
   static const String appVersion = String.fromEnvironment(
     'APP_VERSION',
-    defaultValue: '1.0.9',
+    defaultValue: '1.0.10',
   );
 
   /// Optional GitHub Releases `latest.json` endpoint passed via `--dart-define`.
