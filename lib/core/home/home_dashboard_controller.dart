@@ -135,11 +135,7 @@ class HomeDashboardController extends Notifier<HomeDashboardState> {
       final String tid = session.tenantId;
       final DateTime nowUtc = DateTime.now().toUtc();
       final String todayKey = BusinessClock.businessDateKey(nowUtc);
-      final DateTime todayStartUtc = DateTime(
-        BusinessClock.toCairoWallTime(nowUtc).year,
-        BusinessClock.toCairoWallTime(nowUtc).month,
-        BusinessClock.toCairoWallTime(nowUtc).day,
-      ).toUtc();
+      final DateTime todayStartUtc = BusinessClock.cairoDayStartUtc(nowUtc);
 
       // 1. Live Devices
       final List<QueryRow> devRows = await _db.customSelect(

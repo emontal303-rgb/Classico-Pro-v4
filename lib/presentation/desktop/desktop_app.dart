@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:classico_pro/app/app_providers.dart';
 import 'package:classico_pro/app/app_routes.dart';
 import 'package:classico_pro/core/backup/backup_scheduler.dart';
+import 'package:classico_pro/core/backup/silent_exit_backup.dart';
 import 'package:classico_pro/core/database/app_database_provider.dart';
 import 'package:classico_pro/core/security/incoming_link_watcher.dart';
 import 'package:classico_pro/core/security/license_models.dart';
@@ -123,14 +124,15 @@ class _DesktopAppState extends ConsumerState<DesktopApp> with WindowListener {
             cancelLabel: 'البقاء',
           );
       if (confirmed) {
-        // Hide immediately so exit feels instant while SQLite flushes WAL safely.
+        // Hide immediately so exit feels instant while silent backup & WAL flush run.
         await windowManager.hide();
         await windowManager.setPreventClose(false);
+        await runSilentBackupOnExit(
+          db: ref.read(appDatabaseProvider),
+          tenantId: ref.read(activeStaffSessionProvider)?.tenantId,
+        );
         try {
-          await ref
-              .read(appDatabaseProvider)
-              .close()
-              .timeout(const Duration(seconds: 3));
+          await ref.read(appDatabaseProvider).close().timeout(const Duration(seconds: 3));
         } on Object catch (e) {
           debugPrint('DesktopApp: database close skipped on exit: $e');
         }

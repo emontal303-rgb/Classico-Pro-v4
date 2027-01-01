@@ -27,6 +27,16 @@ abstract final class BusinessClock {
     return u.add(Duration(hours: offset));
   }
 
+  /// Returns the exact UTC instant corresponding to `00:00:00` in
+  /// `Africa/Cairo` for the business day containing [utcInstant].
+  static DateTime cairoDayStartUtc(DateTime utcInstant) {
+    final DateTime u = utcInstant.toUtc();
+    final int offset = cairoOffsetHours(u);
+    final DateTime wall = u.add(Duration(hours: offset));
+    return DateTime.utc(wall.year, wall.month, wall.day)
+        .subtract(Duration(hours: offset));
+  }
+
   /// Computes ISO business date `YYYY-MM-DD` for `daily_financial_summaries`.
   static String businessDateKey(
     DateTime instantUtc, {

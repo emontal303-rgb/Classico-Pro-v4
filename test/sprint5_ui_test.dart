@@ -97,7 +97,7 @@ void main() {
           ('الصالة', 'فتح فاتورة / طاولة'),
           ('العملاء', 'إجمالي تحصيل اليوم'),
           ('المصروفات', 'تسجيل هالك'),
-          ('القائمة', 'تسعير الأجهزة'),
+          ('الأصناف', 'تسعير الأجهزة'),
         ]) {
           await tester.tap(find.text(tab).first);
           await tester.pump();
@@ -145,9 +145,12 @@ void main() {
         await tester.tap(find.text('العملاء').first);
         await tester.pump();
         await tester.pump(const Duration(milliseconds: 150));
-        await tester.tap(find.text('القائمة').first);
+        await tester.tap(find.text('المزيد').first);
         await tester.pump();
-        await tester.pump(const Duration(milliseconds: 150));
+        await tester.pump(const Duration(milliseconds: 300));
+        await tester.tap(find.text('قائمة الأسعار').last);
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 200));
         await tester.tap(find.text('المزيد').first);
         await tester.pump();
         await tester.pump(const Duration(milliseconds: 300));

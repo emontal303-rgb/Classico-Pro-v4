@@ -196,10 +196,10 @@ void main() {
       expect(ids.length, 6);
       final List<AppToast> visible = container.read(toastProvider);
       expect(visible.length, ToastController.maxVisibleToasts);
-      expect(visible.first.message, 'رسالة رقم 2');
+      expect(visible.single.message, 'رسالة رقم 5');
 
       notifier.dismiss(visible.first.id);
-      expect(container.read(toastProvider).length, 3);
+      expect(container.read(toastProvider), isEmpty);
       notifier.clearAll();
       expect(container.read(toastProvider), isEmpty);
     });

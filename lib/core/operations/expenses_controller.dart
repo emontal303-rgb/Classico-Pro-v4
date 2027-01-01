@@ -76,12 +76,8 @@ class ExpensesController extends Notifier<ExpensesState> {
       final CacheMetaRow? meta = await (_db.select(_db.cacheMeta)
             ..where(($CacheMetaTable t) => t.key.equals('current_shift_started_utc')))
           .getSingleOrNull();
-      final DateTime wallNow = BusinessClock.toCairoWallTime(DateTime.now().toUtc());
-      final DateTime todayStartUtc = DateTime(
-        wallNow.year,
-        wallNow.month,
-        wallNow.day,
-      ).toUtc();
+      final DateTime todayStartUtc =
+          BusinessClock.cairoDayStartUtc(DateTime.now().toUtc());
       final DateTime shiftStartUtc =
           DateTime.tryParse(meta?.value ?? '')?.toUtc() ?? todayStartUtc;
       final List<ExpenseRow> list =

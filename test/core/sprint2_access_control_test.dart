@@ -10,7 +10,8 @@ void main() {
     expect(RbacCatalog.allKeys, contains('archive_tournaments'));
     expect(RbacCatalog.childrenOf('archive').length, 7);
     expect(RbacCatalog.childrenOf('settings').length, 9);
-    expect(RbacCatalog.toggleableVisibilityKeys.length, 7);
+    expect(RbacCatalog.toggleableVisibilityKeys.length, 8);
+    expect(RbacCatalog.toggleableVisibilityKeys, contains('home'));
   });
 
   test('RbacCatalog.applyCascade enforces parent-child constraints', () {
