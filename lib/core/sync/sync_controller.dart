@@ -6,6 +6,8 @@ import 'package:classico_pro/core/database/app_database_provider.dart';
 import 'package:classico_pro/core/security/device_session_auth_service.dart';
 import 'package:classico_pro/core/security/license_models.dart';
 import 'package:classico_pro/core/security/license_service.dart';
+import 'package:classico_pro/core/security/license_state_storage.dart';
+import 'package:classico_pro/core/security/secure_kv_store.dart';
 import 'package:classico_pro/core/sync/sync_models.dart';
 import 'package:classico_pro/core/sync/sync_outbox_store.dart';
 import 'package:classico_pro/core/sync/sync_queue_engine.dart';
@@ -108,7 +110,23 @@ class SyncController extends Notifier<SyncStatusSnapshot> {
           );
           return refreshed.accessToken;
         }
-        return session.accessToken;
+        // Master device MUST refresh its 15-min JWT using its saved CP1 key!
+        final String? savedKey = await LicenseStateStorage(
+          ref.read(secureKvStoreProvider),
+        ).readLicenseKey();
+        if (savedKey != null && savedKey.isNotEmpty) {
+          try {
+            final DeviceSessionToken refreshed = await auth.exchangeMaster(
+              deviceSerial: license.deviceSerial,
+              licenseKey: savedKey,
+            );
+            return refreshed.accessToken;
+          } on Object {
+            // Never wipe Master data on transient refresh failure; retry later.
+            return null;
+          }
+        }
+        return null;
       },
       tenantIdProvider: _resolveTenantId,
       isOnlineProvider: () {
@@ -117,7 +135,14 @@ class SyncController extends Notifier<SyncStatusSnapshot> {
             conn.kind == ConnectionStatusKind.weak;
       },
       onDeviceRevoked: (String reason) async {
-        await ref.read(licenseProvider.notifier).unlinkAndWipe();
+        final LicenseState license = ref.read(licenseProvider);
+        // CRITICAL SAFETY: NEVER wipe a Master PC's local database from sync!
+        // Only a revoked subordinate device gets unlinked & wiped.
+        if (license.isLinkedSubordinate) {
+          await ref.read(licenseProvider.notifier).unlinkAndWipe();
+        } else {
+          unawaited(ref.read(licenseProvider.notifier).initialize());
+        }
         if (ref.mounted) {
           state = SyncStatusSnapshot(lastError: reason);
         }

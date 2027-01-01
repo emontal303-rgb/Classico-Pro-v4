@@ -75,9 +75,17 @@ class SupabaseHttpSyncTransport implements SyncRemoteTransport {
         )
         .timeout(_timeout);
 
-    if (response.statusCode == 401 || response.statusCode == 403) {
+    if (response.statusCode == 401) {
       throw SyncException(
-        statusCode: response.statusCode,
+        statusCode: 401,
+        message: _extractError(response.body, 'انتهت صلاحية جلسة المزامنة؛ سيتم التجديد تلقائياً.'),
+        isAuthRevoked: false,
+        isRetryable: true,
+      );
+    }
+    if (response.statusCode == 403) {
+      throw SyncException(
+        statusCode: 403,
         message: _extractError(response.body, 'تم رفض صلاحية الجهاز من الخادم.'),
         isAuthRevoked: true,
         isRetryable: false,
@@ -156,9 +164,17 @@ class SupabaseHttpSyncTransport implements SyncRemoteTransport {
         .get(uri, headers: _headers(accessToken))
         .timeout(_timeout);
 
-    if (response.statusCode == 401 || response.statusCode == 403) {
+    if (response.statusCode == 401) {
       throw SyncException(
-        statusCode: response.statusCode,
+        statusCode: 401,
+        message: _extractError(response.body, 'انتهت صلاحية جلسة المزامنة؛ سيتم التجديد تلقائياً.'),
+        isAuthRevoked: false,
+        isRetryable: true,
+      );
+    }
+    if (response.statusCode == 403) {
+      throw SyncException(
+        statusCode: 403,
         message: _extractError(response.body, 'تم سحب صلاحية الجهاز.'),
         isAuthRevoked: true,
         isRetryable: false,

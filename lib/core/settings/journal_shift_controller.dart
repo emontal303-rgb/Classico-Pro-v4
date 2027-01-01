@@ -122,7 +122,7 @@ class JournalShiftController extends Notifier<ShiftJournalState> {
       final QueryRow runRow = await _db
           .customSelect(
             'SELECT COUNT(*) AS cnt FROM sessions s '
-            'JOIN gaming_devices d ON d.id = s.device_id AND d.deleted_at IS NULL '
+            'JOIN gaming_devices d ON d.id = s.gaming_device_id AND d.deleted_at IS NULL '
             "WHERE s.tenant_id = ? AND s.status = 'running' AND s.deleted_at IS NULL$branchSql;",
             variables: <Variable<Object>>[
               Variable.withString(session.tenantId),
