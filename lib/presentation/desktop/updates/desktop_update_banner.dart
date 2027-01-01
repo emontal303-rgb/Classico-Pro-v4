@@ -9,8 +9,11 @@ import 'package:classico_pro/presentation/desktop/updates/desktop_update_prompt_
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-/// Non-intrusive Desktop banner surfaced when an update is available,
-/// downloading, or ready to install. Never forces restart during active rooms.
+/// Auto-update listener mounted in the Desktop shell.
+///
+/// Renders zero bottom bars or floating strips; when an update is available
+/// (and not deferred by the user), it opens the centered Count-Marble-style
+/// [DesktopUpdatePromptDialog] automatically.
 class DesktopUpdateBanner extends ConsumerWidget {
   const DesktopUpdateBanner({super.key});
 
@@ -26,148 +29,14 @@ class DesktopUpdateBanner extends ConsumerWidget {
         DesktopUpdatePromptDialog.lastPromptedVersion = ver;
         WidgetsBinding.instance.addPostFrameCallback((Duration _) {
           if (context.mounted) {
-            unawaited(DesktopUpdatePromptDialog.show(context, force: next.isForced));
+            unawaited(
+              DesktopUpdatePromptDialog.show(context, force: next.isForced),
+            );
           }
         });
       }
     });
-    final UpdateState update = ref.watch(updateProvider);
-    if (!update.shouldShowBanner) return const SizedBox.shrink();
-
-    final AppTokens tokens = AppTokens.of(context);
-    final Color accent = update.isForced
-        ? tokens.danger
-        : (tokens.isDark ? tokens.accent : tokens.accentStrong);
-    final Color bg = update.isForced ? tokens.dangerSoft : tokens.accentSoft;
-    final String versionLabel = update.manifest?.version.toString() ?? '';
-
-    return Semantics(
-      liveRegion: true,
-      child: Align(
-        alignment: Alignment.bottomCenter,
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 680),
-          child: Container(
-            margin: const EdgeInsetsDirectional.fromSTEB(16, 6, 16, 8),
-            padding: const EdgeInsetsDirectional.symmetric(
-              horizontal: 14,
-              vertical: 10,
-            ),
-            decoration: BoxDecoration(
-              color: tokens.surfaceElevated,
-              borderRadius: BorderRadius.circular(14),
-              border: Border.all(color: accent.withValues(alpha: 0.55), width: 1.2),
-              boxShadow: <BoxShadow>[
-                BoxShadow(
-                  color: tokens.shadowSoft,
-                  blurRadius: 20,
-                  offset: const Offset(0, 6),
-                ),
-              ],
-            ),
-            child: Row(
-              children: <Widget>[
-                Container(
-                  width: 34,
-                  height: 34,
-                  decoration: BoxDecoration(
-                    color: bg,
-                    borderRadius: BorderRadius.circular(10),
-                  ),
-                  child: Center(
-                    child: AppIcons.build(
-                      update.isForced ? AppIcons.shieldWarning : AppIcons.download,
-                      size: 18,
-                      color: accent,
-                    ),
-                  ),
-                ),
-                const SizedBox(width: 10),
-                Expanded(
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: <Widget>[
-                      Text(
-                        update.statusMessage ?? 'يتوفر تحديث جديد $versionLabel',
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: TextStyle(
-                          color: tokens.textPrimary,
-                          fontWeight: FontWeight.w800,
-                          fontSize: 13,
-                        ),
-                      ),
-                      if (update.phase == UpdatePhase.downloading) ...<Widget>[
-                        const SizedBox(height: 5),
-                        ClipRRect(
-                          borderRadius: BorderRadius.circular(6),
-                          child: LinearProgressIndicator(
-                            value: update.progress,
-                            minHeight: 6,
-                            semanticsLabel: 'تقدم تنزيل التحديث',
-                            semanticsValue: update.progress == null
-                                ? null
-                                : '${(update.progress! * 100).round()}%',
-                          ),
-                        ),
-                      ],
-                    ],
-                  ),
-                ),
-                const SizedBox(width: 10),
-                if (update.phase == UpdatePhase.available)
-                  FilledButton(
-                    onPressed: () =>
-                        unawaited(ref.read(updateProvider.notifier).downloadAvailable()),
-                    child: const Text('تنزيل التحديث'),
-                  ),
-                if (update.phase == UpdatePhase.readyToInstall)
-                  FilledButton(
-                    onPressed: () => unawaited(_handleInstall(context, ref, update)),
-                    child: const Text('تثبيت الآن'),
-                  ),
-                if (update.phase == UpdatePhase.downloading)
-                  TextButton(
-                    style: TextButton.styleFrom(foregroundColor: accent),
-                    onPressed: () =>
-                        ref.read(updateProvider.notifier).cancelDownload(),
-                    child: const Text('إلغاء'),
-                  ),
-                if (update.phase == UpdatePhase.failed)
-                  FilledButton(
-                    onPressed: () => unawaited(
-                      update.manifest != null && update.targetAsset != null
-                          ? ref.read(updateProvider.notifier).downloadAvailable()
-                          : ref.read(updateProvider.notifier).checkNow(),
-                    ),
-                    child: const Text('إعادة المحاولة'),
-                  ),
-                if (!update.isForced && update.phase != UpdatePhase.installing) ...<
-                  Widget
-                >[
-                  const SizedBox(width: 6),
-                  TextButton(
-                    style: TextButton.styleFrom(foregroundColor: tokens.textSecondary),
-                    onPressed: () =>
-                        ref.read(updateProvider.notifier).deferAfterShift(),
-                    child: const Text('لاحقاً'),
-                  ),
-                ],
-              ],
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-
-  Future<void> _handleInstall(
-    BuildContext context,
-    WidgetRef ref,
-    UpdateState update,
-  ) async {
-    await runDesktopInstallWithConfirm(context, ref);
+    return const SizedBox.shrink();
   }
 }
 
@@ -293,17 +162,25 @@ class DesktopUpdateCard extends ConsumerWidget {
                       : 'فحص التحديثات الآن',
                 ),
               ),
-              if (update.phase == UpdatePhase.available)
+              if (update.phase == UpdatePhase.available ||
+                  update.phase == UpdatePhase.downloading)
                 FilledButton.icon(
                   onPressed: () => unawaited(
-                    ref.read(updateProvider.notifier).downloadAvailable(),
+                    DesktopUpdatePromptDialog.show(
+                      context,
+                      force: update.isForced,
+                    ),
                   ),
                   icon: AppIcons.build(
                     AppIcons.download,
                     size: 16,
                     color: tokens.onAccent,
                   ),
-                  label: Text('تنزيل ${update.manifest?.version ?? ''}'),
+                  label: Text(
+                    update.phase == UpdatePhase.downloading
+                        ? 'عرض التقدم'
+                        : 'تنزيل ${update.manifest?.version ?? ''}',
+                  ),
                 ),
               if (update.phase == UpdatePhase.readyToInstall ||
                   (update.phase == UpdatePhase.deferred &&
@@ -311,7 +188,9 @@ class DesktopUpdateCard extends ConsumerWidget {
                 FilledButton(
                   onPressed: busy
                       ? null
-                      : () => unawaited(runDesktopInstallWithConfirm(context, ref)),
+                      : () => unawaited(
+                          runDesktopInstallWithConfirm(context, ref),
+                        ),
                   child: const Text('تثبيت الآن'),
                 ),
             ],

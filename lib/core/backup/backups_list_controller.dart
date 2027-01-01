@@ -134,6 +134,7 @@ class BackupsListController extends Notifier<BackupsListState> {
           Future<List<CloudBackupObject>> fetchAll(DeviceSessionToken t) async {
             final List<CloudBackupObject> all = <CloudBackupObject>[];
             for (final BackupTier tier in const <BackupTier>[
+              BackupTier.hourly,
               BackupTier.daily,
               BackupTier.weekly,
               BackupTier.monthly,

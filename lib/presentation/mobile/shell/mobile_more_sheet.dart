@@ -10,6 +10,7 @@ import 'package:classico_pro/core/theme/app_typography.dart';
 import 'package:classico_pro/core/ui_services/connectivity_service.dart';
 import 'package:classico_pro/core/ui_services/toast_service.dart';
 import 'package:classico_pro/presentation/mobile/theme/mobile_tokens.dart';
+import 'package:classico_pro/presentation/mobile/tournaments/mobile_tournaments_sheet.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -73,6 +74,22 @@ class MobileMoreSheet extends ConsumerWidget {
               ],
             ),
             const SizedBox(height: 12),
+            Padding(
+              padding: const EdgeInsetsDirectional.only(bottom: 8),
+              child: _TournamentsTile(
+                onTap: () {
+                  final NavigatorState nav = Navigator.of(context);
+                  nav.pop();
+                  unawaited(
+                    nav.push(
+                      MaterialPageRoute<void>(
+                        builder: (_) => const MobileTournamentsSheet(),
+                      ),
+                    ),
+                  );
+                },
+              ),
+            ),
             for (final AppDestination d in AppRoutes.mobileSecondary)
               if (d.section != AppSection.gamepad &&
                   ((d.section == AppSection.settings &&
@@ -181,6 +198,76 @@ class MobileMoreSheet extends ConsumerWidget {
               ],
             ),
           ],
+        ),
+      ),
+    );
+  }
+}
+
+class _TournamentsTile extends StatelessWidget {
+  const _TournamentsTile({required this.onTap});
+
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final AppTokens tokens = AppTokens.of(context);
+    final MobileDesignSystem ms = MobileDesignSystem.of(context);
+
+    return Material(
+      color: tokens.warningSoft,
+      borderRadius: BorderRadius.circular(ms.controlRadius),
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(ms.controlRadius),
+        child: Container(
+          constraints: BoxConstraints(minHeight: ms.primaryActionHeight),
+          padding: const EdgeInsetsDirectional.symmetric(
+            horizontal: 14,
+            vertical: 10,
+          ),
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(ms.controlRadius),
+            border: Border.all(
+              color: tokens.warning.withValues(alpha: 0.45),
+            ),
+          ),
+          child: Row(
+            children: <Widget>[
+              AppIcons.build(
+                AppIcons.trophy,
+                size: 22,
+                color: tokens.warning,
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: <Widget>[
+                    Text(
+                      'البطولات',
+                      style: Theme.of(context).textTheme.titleSmall?.copyWith(
+                        color: tokens.warning,
+                        fontWeight: FontWeight.w800,
+                      ),
+                    ),
+                    Text(
+                      'تنظيم البطولات، التسجيل بـ QR، والجداول',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: Theme.of(context).textTheme.bodySmall,
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(width: 8),
+              AppIcons.build(
+                AppIcons.caretEnd,
+                size: 16,
+                color: tokens.textMuted,
+              ),
+            ],
+          ),
         ),
       ),
     );

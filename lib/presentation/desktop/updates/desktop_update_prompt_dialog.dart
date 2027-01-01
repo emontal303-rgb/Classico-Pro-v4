@@ -4,13 +4,13 @@ import 'package:classico_pro/core/theme/app_typography.dart';
 import 'package:classico_pro/core/ui_services/toast_service.dart';
 import 'package:classico_pro/core/updates/update_controller.dart';
 import 'package:classico_pro/core/updates/update_models.dart';
+import 'package:classico_pro/presentation/desktop/updates/desktop_update_dialog_sections.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter_animate/flutter_animate.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 /// Runs update installation safely on Desktop. When active sessions or open
-/// lounge invoices exist, shows a confirmation dialog reassuring the user that
-/// WAL flush + pre-update snapshot will preserve all live timers and orders.
+/// lounge invoices exist, confirms that WAL flush + pre-update snapshot will
+/// preserve all live timers and orders across restart.
 Future<void> runDesktopInstallWithConfirm(
   BuildContext context,
   WidgetRef ref,
@@ -70,9 +70,7 @@ Future<void> runDesktopInstallWithConfirm(
   }
 }
 
-/// Desktop-only modal update prompt dialog showing version transition,
-/// release notes, live download progress, active-session warning, and
-/// `تنزيل وتحديث الآن` / `لاحقاً`.
+/// Centered Desktop update modal matching CountMarble's exact clean design.
 class DesktopUpdatePromptDialog extends ConsumerWidget {
   const DesktopUpdatePromptDialog({super.key});
 
@@ -93,189 +91,196 @@ class DesktopUpdatePromptDialog extends ConsumerWidget {
     }
   }
 
+  Future<void> _downloadAndInstall(BuildContext context, WidgetRef ref) async {
+    final UpdateState current = ref.read(updateProvider);
+    if (current.phase == UpdatePhase.readyToInstall) {
+      await runDesktopInstallWithConfirm(context, ref);
+      return;
+    }
+    await ref.read(updateProvider.notifier).downloadAvailable();
+    if (!context.mounted) return;
+    if (ref.read(updateProvider).phase == UpdatePhase.readyToInstall) {
+      await runDesktopInstallWithConfirm(context, ref);
+    }
+  }
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final AppTokens t = AppTokens.of(context);
+    final ColorScheme cs = Theme.of(context).colorScheme;
     final UpdateState update = ref.watch(updateProvider);
-    final UpdateManifest? m = update.manifest;
     final bool isForced = update.isForced;
-    final Color accent = isForced
-        ? t.danger
-        : (t.isDark ? t.accent : t.accentStrong);
-    final Color softBg = isForced ? t.dangerSoft : t.accentSoft;
     final bool downloading = update.phase == UpdatePhase.downloading;
     final bool ready = update.phase == UpdatePhase.readyToInstall;
+    final int sizeBytes = update.targetAsset?.sizeBytes ?? 0;
+    final String sizeText =
+        sizeBytes > 0 ? ' (${formatDesktopUpdateMb(sizeBytes)} MB)' : '';
 
     return PopScope(
-      canPop: !isForced,
+      canPop: !isForced && !downloading,
       child: Dialog(
-        backgroundColor: Colors.transparent,
-        insetPadding: const EdgeInsets.all(24),
+        insetPadding: const EdgeInsets.symmetric(horizontal: 20, vertical: 24),
+        backgroundColor: t.surface,
+        surfaceTintColor: Colors.transparent,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(14),
+          side: BorderSide(color: t.borderStrong, width: 1),
+        ),
+        clipBehavior: Clip.antiAlias,
         child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 480),
-          child: Container(
-            padding: const EdgeInsetsDirectional.all(24),
-            decoration: BoxDecoration(
-              color: t.surfaceElevated,
-              borderRadius: BorderRadius.circular(18),
-              border: Border.all(color: accent.withValues(alpha: 0.45), width: 1.3),
-              boxShadow: <BoxShadow>[
-                BoxShadow(color: t.shadowSoft, blurRadius: 30, offset: const Offset(0, 12)),
-              ],
-            ),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: <Widget>[
-                Row(
+          constraints: const BoxConstraints(maxWidth: 460),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: <Widget>[
+              DesktopUpdateDialogHeader(isForced: isForced),
+              Padding(
+                padding: const EdgeInsetsDirectional.all(16),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  mainAxisSize: MainAxisSize.min,
                   children: <Widget>[
+                    DesktopUpdateVersionCompareRow(
+                      currentVersion: update.currentVersion,
+                      newVersion: update.manifest?.version.toString() ?? '',
+                    ),
+                    const SizedBox(height: 10),
                     Container(
-                      width: 52,
-                      height: 52,
+                      padding: const EdgeInsetsDirectional.symmetric(
+                        horizontal: 12,
+                        vertical: 8,
+                      ),
                       decoration: BoxDecoration(
-                        color: softBg,
-                        borderRadius: BorderRadius.circular(14),
-                      ),
-                      child: Center(
-                        child: AppIcons.build(AppIcons.cloudArrowDown, size: 28, color: accent),
-                      ),
-                    ),
-                    const SizedBox(width: 14),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: <Widget>[
-                          Text(
-                            isForced ? 'تحديث أمني إلزامي متاح' : 'تحديث جديد متاح!',
-                            style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                              fontWeight: FontWeight.w800,
-                            ),
-                          ),
-                          const SizedBox(height: 2),
-                          Directionality(
-                            textDirection: TextDirection.ltr,
-                            child: Text(
-                              'v${update.currentVersion}  →  v${m?.version ?? ''}',
-                              style: AppTypography.tabular(
-                                Theme.of(context).textTheme.labelLarge ?? const TextStyle(fontSize: 14),
-                              ).copyWith(color: accent, fontWeight: FontWeight.w800),
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 16),
-                if (m != null && m.releaseNotes.trim().isNotEmpty) ...<Widget>[
-                  Text(
-                    'ما الجديد في هذا الإصدار:',
-                    style: Theme.of(context).textTheme.labelLarge?.copyWith(
-                      color: t.textSecondary,
-                    ),
-                  ),
-                  const SizedBox(height: 6),
-                  Container(
-                    constraints: const BoxConstraints(maxHeight: 150),
-                    padding: const EdgeInsetsDirectional.all(12),
-                    decoration: BoxDecoration(
-                      color: t.surface,
-                      borderRadius: BorderRadius.circular(10),
-                      border: Border.all(color: t.borderSubtle),
-                    ),
-                    child: SingleChildScrollView(
-                      child: Text(m.releaseNotes.trim(), style: Theme.of(context).textTheme.bodyMedium),
-                    ),
-                  ),
-                  const SizedBox(height: 14),
-                ],
-                if (update.activeSessionsCount > 0)
-                  Container(
-                    margin: const EdgeInsetsDirectional.only(bottom: 12),
-                    padding: const EdgeInsetsDirectional.all(10),
-                    decoration: BoxDecoration(
-                      color: t.warningSoft,
-                      borderRadius: BorderRadius.circular(10),
-                    ),
-                    child: Text(
-                      'يوجد ${update.activeSessionsCount} جلسة/فاتورة مفتوحة — سيتم حفظها تلقائياً ومتابعة العدادات بعد التحديث.',
-                      style: TextStyle(color: t.warning, fontWeight: FontWeight.w700, fontSize: 12.5),
-                    ),
-                  ),
-                if (downloading) ...<Widget>[
-                  LinearProgressIndicator(
-                    value: update.progress,
-                    minHeight: 8,
-                    borderRadius: BorderRadius.circular(6),
-                  ),
-                  const SizedBox(height: 6),
-                  Text(
-                    update.progress == null
-                        ? 'جارٍ التنزيل...'
-                        : 'جارٍ التنزيل... ${(update.progress! * 100).round()}%',
-                    textAlign: TextAlign.center,
-                    style: AppTypography.tabular(
-                      TextStyle(fontSize: 12.5, color: t.textSecondary, fontWeight: FontWeight.w700),
-                    ),
-                  ),
-                  const SizedBox(height: 12),
-                ],
-                if (update.errorMessage != null) ...<Widget>[
-                  Text(
-                    update.errorMessage!,
-                    style: TextStyle(color: t.danger, fontSize: 12.5, fontWeight: FontWeight.w700),
-                  ),
-                  const SizedBox(height: 10),
-                ],
-                Row(
-                  children: <Widget>[
-                    if (!isForced) ...<Widget>[
-                      Expanded(
-                        child: OutlinedButton(
-                          style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(44)),
-                          onPressed: () {
-                            ref.read(updateProvider.notifier).deferAfterShift();
-                            Navigator.of(context).pop();
-                          },
-                          child: Text(downloading ? 'إخفاء' : 'لاحقاً'),
+                        color: t.accentSoft,
+                        borderRadius: BorderRadius.circular(8),
+                        border: Border.all(
+                          color: t.accent.withValues(alpha: 0.35),
                         ),
                       ),
-                      const SizedBox(width: 10),
+                      child: Text(
+                        'حزمة التحديث الكاملة$sizeText — سيتم التحميل والتثبيت تلقائياً',
+                        textAlign: TextAlign.center,
+                        style: AppTypography.tabular(
+                          TextStyle(
+                            fontSize: 11.5,
+                            fontWeight: FontWeight.w700,
+                            color: t.textPrimary,
+                          ),
+                        ),
+                      ),
+                    ),
+                    if (update.activeSessionsCount > 0) ...<Widget>[
+                      const SizedBox(height: 10),
+                      Container(
+                        padding: const EdgeInsetsDirectional.symmetric(
+                          horizontal: 10,
+                          vertical: 8,
+                        ),
+                        decoration: BoxDecoration(
+                          color: t.infoSoft,
+                          borderRadius: BorderRadius.circular(8),
+                          border: Border.all(
+                            color: t.info.withValues(alpha: 0.35),
+                          ),
+                        ),
+                        child: Text(
+                          'يوجد ${update.activeSessionsCount} جلسة/فاتورة مفتوحة — سيتم حفظها تلقائياً ومتابعة العدادات بعد التحديث.',
+                          textAlign: TextAlign.center,
+                          style: TextStyle(
+                            fontSize: 11.5,
+                            fontWeight: FontWeight.w700,
+                            color: t.info,
+                          ),
+                        ),
+                      ),
                     ],
-                    Expanded(
-                      flex: 2,
-                      child: FilledButton.icon(
-                        style: FilledButton.styleFrom(
-                          backgroundColor: accent,
-                          foregroundColor: isForced ? Theme.of(context).colorScheme.onError : t.onAccent,
-                          minimumSize: const Size.fromHeight(44),
+                    if (downloading) ...<Widget>[
+                      const SizedBox(height: 12),
+                      DesktopUpdateProgressPanel(update: update),
+                    ],
+                    if (update.errorMessage != null) ...<Widget>[
+                      const SizedBox(height: 10),
+                      Text(
+                        update.errorMessage!,
+                        style: TextStyle(
+                          color: t.danger,
+                          fontSize: 11.5,
+                          fontWeight: FontWeight.w700,
                         ),
-                        onPressed: downloading
-                            ? null
-                            : () async {
-                                if (ready) {
-                                  await runDesktopInstallWithConfirm(context, ref);
-                                } else {
-                                  await ref.read(updateProvider.notifier).downloadAvailable();
-                                }
-                              },
+                      ),
+                    ],
+                  ],
+                ),
+              ),
+              Container(
+                padding: const EdgeInsetsDirectional.symmetric(
+                  horizontal: 16,
+                  vertical: 11,
+                ),
+                decoration: BoxDecoration(
+                  color: t.surfaceElevated,
+                  border: Border(top: BorderSide(color: t.borderSubtle)),
+                ),
+                child: Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: <Widget>[
+                    if (downloading)
+                      OutlinedButton.icon(
+                        style: OutlinedButton.styleFrom(
+                          foregroundColor: t.danger,
+                          side: BorderSide(
+                            color: t.danger.withValues(alpha: 0.45),
+                          ),
+                        ),
+                        onPressed: () =>
+                            ref.read(updateProvider.notifier).cancelDownload(),
                         icon: AppIcons.build(
-                          ready ? AppIcons.check : AppIcons.cloudArrowDown,
-                          size: 18,
-                          color: isForced ? Theme.of(context).colorScheme.onError : t.onAccent,
+                          AppIcons.close,
+                          size: 15,
+                          color: t.danger,
                         ),
-                        label: Text(
-                          ready
-                              ? 'تثبيت التحديث الآن'
-                              : (downloading ? 'جارٍ التنزيل...' : 'تنزيل وتحديث الآن'),
+                        label: const Text('إلغاء التحديث'),
+                      )
+                    else if (!isForced)
+                      OutlinedButton(
+                        onPressed: () {
+                          ref.read(updateProvider.notifier).deferAfterShift();
+                          Navigator.of(context).pop();
+                        },
+                        child: const Text('لاحقاً'),
+                      )
+                    else
+                      const SizedBox.shrink(),
+                    FilledButton.icon(
+                      style: FilledButton.styleFrom(
+                        backgroundColor: isForced ? t.danger : t.accent,
+                        foregroundColor: isForced ? cs.onError : t.onAccent,
+                        padding: const EdgeInsetsDirectional.symmetric(
+                          horizontal: 18,
+                          vertical: 11,
                         ),
+                      ),
+                      onPressed: downloading
+                          ? null
+                          : () => _downloadAndInstall(context, ref),
+                      icon: AppIcons.build(
+                        ready ? AppIcons.check : AppIcons.download,
+                        size: 16,
+                        color: isForced ? cs.onError : t.onAccent,
+                      ),
+                      label: Text(
+                        ready
+                            ? 'تثبيت التحديث الآن'
+                            : (downloading
+                                  ? 'جارٍ التحميل...'
+                                  : 'تحميل وتثبيت الآن'),
                       ),
                     ),
                   ],
                 ),
-              ],
-            ),
-          ).animate().fadeIn(duration: 200.ms).scale(begin: const Offset(0.95, 0.95), end: const Offset(1, 1)),
+              ),
+            ],
+          ),
         ),
       ),
     );

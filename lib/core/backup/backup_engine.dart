@@ -27,10 +27,11 @@ class BackupEngine {
     DateTime Function()? clock,
   }) : _clock = clock ?? DateTime.now;
 
-  static const int localHourlyKeep = 24;
+  static const int localHourlyKeep = 6;
   static const int localDailyKeep = 30;
   static const int localMonthlyKeep = 12;
 
+  static const int cloudHourlyKeep = 6;
   static const int cloudDailyKeep = 7;
   static const int cloudWeeklyKeep = 4;
   static const int cloudMonthlyKeep = 3;
@@ -323,7 +324,7 @@ class BackupEngine {
       BackupTier.daily => cloudDailyKeep,
       BackupTier.weekly => cloudWeeklyKeep,
       BackupTier.monthly => cloudMonthlyKeep,
-      BackupTier.hourly => 7,
+      BackupTier.hourly => cloudHourlyKeep,
       BackupTier.snapshot => 3,
     };
     final List<CloudBackupObject> objects = await storage.listBackups(

@@ -25,6 +25,7 @@ class MobileMenuTab extends ConsumerStatefulWidget {
 class _MobileMenuTabState extends ConsumerState<MobileMenuTab> {
   final Set<String> _selectedIds = <String>{};
   String _search = '';
+  bool _onlyWithRecipes = false;
 
   Future<void> _showEditor({MenuItemRow? existing}) async {
     final TextEditingController nameCtrl = TextEditingController(
@@ -161,8 +162,20 @@ class _MobileMenuTabState extends ConsumerState<MobileMenuTab> {
   Widget build(BuildContext context) {
     final AppTokens tokens = AppTokens.of(context);
     final MobileDesignSystem ms = MobileDesignSystem.of(context);
+    final int withRecipesCount = widget.state.menuItems
+        .where(
+          (MenuItemRow m) =>
+              widget.state.recipesByMenuItem[m.id]?.isNotEmpty ?? false,
+        )
+        .length;
     final List<MenuItemRow> filtered = widget.state.menuItems
-        .where((m) => _search.isEmpty || m.name.toLowerCase().contains(_search))
+        .where((MenuItemRow m) {
+          if (_onlyWithRecipes &&
+              !(widget.state.recipesByMenuItem[m.id]?.isNotEmpty ?? false)) {
+            return false;
+          }
+          return _search.isEmpty || m.name.toLowerCase().contains(_search);
+        })
         .toList(growable: false);
 
     return Column(
@@ -189,6 +202,38 @@ class _MobileMenuTabState extends ConsumerState<MobileMenuTab> {
               ),
             ),
           ],
+        ),
+        const SizedBox(height: 8),
+        Align(
+          alignment: AlignmentDirectional.centerStart,
+          child: FilterChip(
+            selected: _onlyWithRecipes,
+            showCheckmark: false,
+            materialTapTargetSize: MaterialTapTargetSize.padded,
+            avatar: AppIcons.build(
+              AppIcons.flask,
+              size: 16,
+              color: _onlyWithRecipes
+                  ? (tokens.isDark ? tokens.accent : tokens.accentStrong)
+                  : tokens.textSecondary,
+            ),
+            label: Text(
+              'الوصفات ($withRecipesCount)',
+              style: TextStyle(
+                fontWeight: FontWeight.w700,
+                fontFeatures: const <FontFeature>[FontFeature.tabularFigures()],
+                color: _onlyWithRecipes
+                    ? (tokens.isDark ? tokens.accent : tokens.accentStrong)
+                    : tokens.textPrimary,
+              ),
+            ),
+            selectedColor: tokens.accentSoft,
+            backgroundColor: tokens.surface,
+            side: BorderSide(
+              color: _onlyWithRecipes ? tokens.accent : tokens.borderSubtle,
+            ),
+            onSelected: (bool v) => setState(() => _onlyWithRecipes = v),
+          ),
         ),
         if (_selectedIds.isNotEmpty) ...<Widget>[
           const SizedBox(height: 8),

@@ -1,4 +1,5 @@
 import 'package:classico_pro/app/app_providers.dart';
+import 'package:classico_pro/core/backup/backup_scheduler.dart';
 import 'package:classico_pro/core/security/license_models.dart';
 import 'package:classico_pro/core/security/license_service.dart';
 import 'package:classico_pro/core/security/staff_session.dart';
@@ -42,6 +43,7 @@ class _MobileAppState extends ConsumerState<MobileApp> {
     if (widget.enableAutoUpdateChecks) {
       Future<void>.microtask(() {
         ref.read(updateProvider.notifier).startScheduledChecks();
+        ref.read(backupSchedulerProvider.notifier).start();
         ref.read(syncProvider.notifier).startAutoSync();
       });
     }

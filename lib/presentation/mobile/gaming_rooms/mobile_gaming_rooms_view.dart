@@ -9,7 +9,6 @@ import 'package:classico_pro/core/ui_services/toast_service.dart';
 import 'package:classico_pro/presentation/mobile/gaming_rooms/mobile_room_card.dart';
 import 'package:classico_pro/presentation/mobile/gaming_rooms/mobile_room_sheets.dart';
 import 'package:classico_pro/presentation/mobile/theme/mobile_tokens.dart';
-import 'package:classico_pro/presentation/mobile/tournaments/mobile_tournaments_sheet.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -30,6 +29,95 @@ class _MobileGamingRoomsViewState extends ConsumerState<MobileGamingRoomsView> {
   void initState() {
     super.initState();
     Future<void>.microtask(() => ref.read(gamingRoomsProvider.notifier).refresh());
+  }
+
+  Future<void> _addAuto(String category) async {
+    final GamingRoomsController ctrl = ref.read(gamingRoomsProvider.notifier);
+    final String name = await ctrl.nextAutoName(category);
+    try {
+      await ctrl.addDevice(name: name, category: category);
+      if (mounted) {
+        ref.read(toastProvider.notifier).success('تمت إضافة $name');
+      }
+    } on Exception catch (e) {
+      if (mounted) ref.read(toastProvider.notifier).error('$e');
+    }
+  }
+
+  Future<void> _openAddTableSheet() async {
+    await showModalBottomSheet<void>(
+      context: context,
+      builder: (BuildContext ctx) => SafeArea(
+        top: false,
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: <Widget>[
+            ListTile(
+              minTileHeight: 54,
+              leading: AppIcons.build(AppIcons.tablePool, size: 20),
+              title: const Text('بلياردو'),
+              onTap: () {
+                Navigator.of(ctx).pop();
+                unawaited(_addAuto('billiard'));
+              },
+            ),
+            ListTile(
+              minTileHeight: 54,
+              leading: AppIcons.build(AppIcons.pingPong, size: 20),
+              title: const Text('تنس طاولة'),
+              onTap: () {
+                Navigator.of(ctx).pop();
+                unawaited(_addAuto('ping_pong'));
+              },
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Future<void> _openAddOtherDialog() async {
+    final TextEditingController ctrl = TextEditingController();
+    final String? name = await showDialog<String>(
+      context: context,
+      builder: (BuildContext ctx) => AlertDialog(
+        title: const Text('إضافة جهاز أو غرفة أخرى'),
+        content: TextField(
+          controller: ctrl,
+          autofocus: true,
+          decoration: const InputDecoration(
+            labelText: 'الاسم',
+            hintText: 'مثال: VIP Room',
+          ),
+        ),
+        actions: <Widget>[
+          TextButton(
+            onPressed: () => Navigator.of(ctx).pop(),
+            child: const Text('إلغاء'),
+          ),
+          FilledButton(
+            onPressed: () {
+              final String v = ctrl.text.trim();
+              if (v.isNotEmpty) Navigator.of(ctx).pop(v);
+            },
+            child: const Text('إضافة'),
+          ),
+        ],
+      ),
+    );
+    ctrl.dispose();
+    if (name == null || name.isEmpty || !mounted) return;
+    try {
+      await ref.read(gamingRoomsProvider.notifier).addDevice(
+        name: name,
+        category: 'other',
+      );
+      if (mounted) {
+        ref.read(toastProvider.notifier).success('تمت إضافة $name');
+      }
+    } on Exception catch (e) {
+      if (mounted) ref.read(toastProvider.notifier).error('$e');
+    }
   }
 
   Future<void> _openTransferSheet(GamingRoomVm room, GamingRoomsState st) async {
@@ -144,46 +232,66 @@ class _MobileGamingRoomsViewState extends ConsumerState<MobileGamingRoomsView> {
           Row(
             children: <Widget>[
               Expanded(
-                child: FilledButton.icon(
-                  onPressed: () async {
-                    final String name = await ref
-                        .read(gamingRoomsProvider.notifier)
-                        .nextAutoName('playstation');
-                    await ref.read(gamingRoomsProvider.notifier).addDevice(
-                      name: name,
-                      category: 'playstation',
-                    );
-                  },
-                  icon: AppIcons.build(AppIcons.add, size: 18, color: tokens.onAccent),
-                  label: const Text('جهاز PS'),
+                flex: 3,
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(minHeight: 48),
+                  child: FilledButton.icon(
+                    onPressed: () => unawaited(_addAuto('playstation')),
+                    icon: AppIcons.build(
+                      AppIcons.add,
+                      size: 18,
+                      color: tokens.onAccent,
+                    ),
+                    label: const Text(
+                      'جهاز PS',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  ),
                 ),
               ),
               const SizedBox(width: 8),
               Expanded(
-                child: OutlinedButton.icon(
-                  onPressed: () async {
-                    final String name = await ref
-                        .read(gamingRoomsProvider.notifier)
-                        .nextAutoName('billiard');
-                    await ref.read(gamingRoomsProvider.notifier).addDevice(
-                      name: name,
-                      category: 'billiard',
-                    );
-                  },
-                  icon: AppIcons.build(AppIcons.add, size: 18),
-                  label: const Text('بلياردو'),
+                flex: 4,
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(minHeight: 48),
+                  child: FilledButton.icon(
+                    style: FilledButton.styleFrom(
+                      backgroundColor: tokens.purple,
+                      foregroundColor: Theme.of(context).colorScheme.onSecondary,
+                    ),
+                    onPressed: () => unawaited(_openAddTableSheet()),
+                    icon: AppIcons.build(
+                      AppIcons.add,
+                      size: 18,
+                      color: Theme.of(context).colorScheme.onSecondary,
+                    ),
+                    label: const Text(
+                      'إضافة ترابيزة',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  ),
                 ),
               ),
               const SizedBox(width: 8),
-              ConstrainedBox(
-                constraints: const BoxConstraints(minHeight: 48),
-                child: FilledButton.icon(
-                  style: FilledButton.styleFrom(backgroundColor: tokens.warning, foregroundColor: tokens.onAccent),
-                  onPressed: () => Navigator.of(context).push(
-                    MaterialPageRoute<void>(builder: (_) => const MobileTournamentsSheet()),
+              Expanded(
+                flex: 3,
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(minHeight: 48),
+                  child: OutlinedButton.icon(
+                    onPressed: () => unawaited(_openAddOtherDialog()),
+                    icon: AppIcons.build(
+                      AppIcons.house,
+                      size: 18,
+                      color: tokens.textPrimary,
+                    ),
+                    label: const Text(
+                      'أخرى',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
                   ),
-                  icon: AppIcons.build(AppIcons.trophy, size: 18, color: tokens.onAccent),
-                  label: const Text('البطولات'),
                 ),
               ),
             ],

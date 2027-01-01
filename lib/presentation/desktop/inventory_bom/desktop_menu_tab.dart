@@ -27,6 +27,7 @@ class DesktopMenuTab extends ConsumerStatefulWidget {
 class _DesktopMenuTabState extends ConsumerState<DesktopMenuTab> {
   final TextEditingController _searchCtrl = TextEditingController();
   final Set<String> _selectedIds = <String>{};
+  bool _onlyWithRecipes = false;
 
   @override
   void dispose() {
@@ -60,15 +61,24 @@ class _DesktopMenuTabState extends ConsumerState<DesktopMenuTab> {
   Widget build(BuildContext context) {
     final AppTokens tokens = AppTokens.of(context);
     final String q = _searchCtrl.text.trim().toLowerCase();
-    final List<MenuItemRow> filtered = widget.state.menuItems
+    final int withRecipesCount = widget.state.menuItems
         .where(
           (MenuItemRow m) =>
-              q.isEmpty ||
+              widget.state.recipesByMenuItem[m.id]?.isNotEmpty ?? false,
+        )
+        .length;
+    final List<MenuItemRow> filtered = widget.state.menuItems
+        .where((MenuItemRow m) {
+          if (_onlyWithRecipes &&
+              !(widget.state.recipesByMenuItem[m.id]?.isNotEmpty ?? false)) {
+            return false;
+          }
+          return q.isEmpty ||
               m.name.toLowerCase().contains(q) ||
               MenuCategoryCatalog.byKey(
                 m.categoryKey,
-              ).label.toLowerCase().contains(q),
-        )
+              ).label.toLowerCase().contains(q);
+        })
         .toList(growable: false);
     final bool allSelected =
         filtered.isNotEmpty &&
@@ -90,6 +100,35 @@ class _DesktopMenuTabState extends ConsumerState<DesktopMenuTab> {
                   prefixIcon: Icon(AppIcons.search, size: 18),
                 ),
               ),
+            ),
+            const SizedBox(width: 10),
+            FilterChip(
+              selected: _onlyWithRecipes,
+              showCheckmark: false,
+              avatar: AppIcons.build(
+                AppIcons.flask,
+                size: 16,
+                color: _onlyWithRecipes
+                    ? (tokens.isDark ? tokens.accent : tokens.accentStrong)
+                    : tokens.textSecondary,
+              ),
+              label: Text(
+                'الوصفات ($withRecipesCount)',
+                style: AppTypography.tabular(
+                  TextStyle(
+                    fontWeight: FontWeight.w700,
+                    color: _onlyWithRecipes
+                        ? (tokens.isDark ? tokens.accent : tokens.accentStrong)
+                        : tokens.textPrimary,
+                  ),
+                ),
+              ),
+              selectedColor: tokens.accentSoft,
+              backgroundColor: tokens.surface,
+              side: BorderSide(
+                color: _onlyWithRecipes ? tokens.accent : tokens.borderSubtle,
+              ),
+              onSelected: (bool v) => setState(() => _onlyWithRecipes = v),
             ),
             const Spacer(),
             if (_selectedIds.isNotEmpty) ...<Widget>[

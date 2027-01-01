@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:classico_pro/app/app_providers.dart';
 import 'package:classico_pro/app/app_routes.dart';
+import 'package:classico_pro/core/backup/backup_scheduler.dart';
 import 'package:classico_pro/core/database/app_database_provider.dart';
 import 'package:classico_pro/core/security/license_models.dart';
 import 'package:classico_pro/core/security/license_service.dart';
@@ -58,6 +59,7 @@ class _DesktopAppState extends ConsumerState<DesktopApp> with WindowListener {
       Future<void>.microtask(() {
         _syncNativeWindowTheme(ref.read(themeModeProvider) != ThemeMode.light);
         ref.read(updateProvider.notifier).startScheduledChecks();
+        ref.read(backupSchedulerProvider.notifier).start();
         unawaited(ref.read(syncProvider.notifier).startAutoSync());
       });
     }

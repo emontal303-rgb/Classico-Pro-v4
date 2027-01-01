@@ -9,7 +9,10 @@ import 'package:classico_pro/presentation/mobile/updates/mobile_update_prompt_sh
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-/// Touch-friendly mobile banner (`>=48dp` actions) for deferred-safe APK updates.
+/// Auto-update listener mounted in the Mobile shell.
+///
+/// Renders zero bottom bars or floating strips; opens the centered
+/// Count-Marble-style [MobileUpdatePromptSheet] automatically when available.
 class MobileUpdateBanner extends ConsumerWidget {
   const MobileUpdateBanner({super.key});
 
@@ -25,150 +28,14 @@ class MobileUpdateBanner extends ConsumerWidget {
         MobileUpdatePromptSheet.lastPromptedVersion = ver;
         WidgetsBinding.instance.addPostFrameCallback((Duration _) {
           if (context.mounted) {
-            unawaited(MobileUpdatePromptSheet.show(context, force: next.isForced));
+            unawaited(
+              MobileUpdatePromptSheet.show(context, force: next.isForced),
+            );
           }
         });
       }
     });
-    final UpdateState update = ref.watch(updateProvider);
-    if (!update.shouldShowBanner) return const SizedBox.shrink();
-
-    final AppTokens tokens = AppTokens.of(context);
-    final Color accent = update.isForced
-        ? tokens.danger
-        : (tokens.isDark ? tokens.accent : tokens.accentStrong);
-    final Color bg = update.isForced ? tokens.dangerSoft : tokens.accentSoft;
-
-    return Semantics(
-      liveRegion: true,
-      child: Container(
-        margin: const EdgeInsetsDirectional.fromSTEB(12, 6, 12, 6),
-        padding: const EdgeInsetsDirectional.fromSTEB(14, 12, 14, 10),
-        decoration: BoxDecoration(
-          color: tokens.surfaceElevated,
-          borderRadius: BorderRadius.circular(16),
-          border: Border.all(color: accent.withValues(alpha: 0.55), width: 1.2),
-          boxShadow: <BoxShadow>[
-            BoxShadow(
-              color: tokens.shadowSoft,
-              blurRadius: 18,
-              offset: const Offset(0, 6),
-            ),
-          ],
-        ),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: <Widget>[
-            Row(
-              children: <Widget>[
-                Container(
-                  width: 34,
-                  height: 34,
-                  decoration: BoxDecoration(
-                    color: bg,
-                    shape: BoxShape.circle,
-                  ),
-                  child: Center(
-                    child: AppIcons.build(
-                      update.isForced ? AppIcons.shieldWarning : AppIcons.download,
-                      size: 18,
-                      color: accent,
-                    ),
-                  ),
-                ),
-                const SizedBox(width: 10),
-                Expanded(
-                  child: Text(
-                    update.statusMessage ??
-                        'يتوفر تحديث جديد ${update.manifest?.version ?? ''}',
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
-                    style: TextStyle(
-                      color: tokens.textPrimary,
-                      fontWeight: FontWeight.w800,
-                      fontSize: 13,
-                    ),
-                  ),
-                ),
-              ],
-            ),
-            if (update.phase == UpdatePhase.downloading) ...<Widget>[
-              const SizedBox(height: 8),
-              ClipRRect(
-                borderRadius: BorderRadius.circular(6),
-                child: LinearProgressIndicator(
-                  value: update.progress,
-                  minHeight: 6,
-                  semanticsLabel: 'تقدم تنزيل التحديث',
-                  semanticsValue: update.progress == null
-                      ? null
-                      : '${(update.progress! * 100).round()}%',
-                ),
-              ),
-            ],
-            const SizedBox(height: 8),
-            Wrap(
-              spacing: 8,
-              runSpacing: 6,
-              children: <Widget>[
-                if (update.phase == UpdatePhase.available)
-                  ConstrainedBox(
-                    constraints: const BoxConstraints(minHeight: 48),
-                    child: FilledButton(
-                      onPressed: () => unawaited(
-                        ref.read(updateProvider.notifier).downloadAvailable(),
-                      ),
-                      child: const Text('تنزيل التحديث'),
-                    ),
-                  ),
-                if (update.phase == UpdatePhase.readyToInstall)
-                  ConstrainedBox(
-                    constraints: const BoxConstraints(minHeight: 48),
-                    child: FilledButton(
-                      onPressed: () =>
-                          unawaited(runMobileInstallWithConfirm(context, ref)),
-                      child: const Text('تثبيت الآن'),
-                    ),
-                  ),
-                if (update.phase == UpdatePhase.downloading)
-                  ConstrainedBox(
-                    constraints: const BoxConstraints(minHeight: 48),
-                    child: TextButton(
-                      style: TextButton.styleFrom(foregroundColor: accent),
-                      onPressed: () =>
-                          ref.read(updateProvider.notifier).cancelDownload(),
-                      child: const Text('إلغاء'),
-                    ),
-                  ),
-                if (update.phase == UpdatePhase.failed)
-                  ConstrainedBox(
-                    constraints: const BoxConstraints(minHeight: 48),
-                    child: FilledButton(
-                      onPressed: () => unawaited(
-                        update.manifest != null && update.targetAsset != null
-                            ? ref.read(updateProvider.notifier).downloadAvailable()
-                            : ref.read(updateProvider.notifier).checkNow(),
-                      ),
-                      child: const Text('إعادة المحاولة'),
-                    ),
-                  ),
-                if (!update.isForced && update.phase != UpdatePhase.installing)
-                  ConstrainedBox(
-                    constraints: const BoxConstraints(minHeight: 48),
-                    child: TextButton(
-                      style: TextButton.styleFrom(foregroundColor: tokens.textSecondary),
-                      onPressed: () =>
-                          ref.read(updateProvider.notifier).deferAfterShift(),
-                      child: const Text('لاحقاً'),
-                    ),
-                  ),
-              ],
-            ),
-          ],
-        ),
-      ),
-    );
+    return const SizedBox.shrink();
   }
 }
 
@@ -265,15 +132,27 @@ class MobileUpdateCard extends ConsumerWidget {
                   label: const Text('فحص التحديثات الآن'),
                 ),
               ),
-              if (update.phase == UpdatePhase.available)
+              if (update.phase == UpdatePhase.available ||
+                  update.phase == UpdatePhase.downloading)
                 ConstrainedBox(
                   constraints: const BoxConstraints(minHeight: 48),
                   child: FilledButton.icon(
                     onPressed: () => unawaited(
-                      ref.read(updateProvider.notifier).downloadAvailable(),
+                      MobileUpdatePromptSheet.show(
+                        context,
+                        force: update.isForced,
+                      ),
                     ),
-                    icon: AppIcons.build(AppIcons.download, size: 18, color: tokens.onAccent),
-                    label: Text('تنزيل ${update.manifest?.version ?? ''}'),
+                    icon: AppIcons.build(
+                      AppIcons.download,
+                      size: 18,
+                      color: tokens.onAccent,
+                    ),
+                    label: Text(
+                      update.phase == UpdatePhase.downloading
+                          ? 'عرض التقدم'
+                          : 'تنزيل ${update.manifest?.version ?? ''}',
+                    ),
                   ),
                 ),
               if (update.phase == UpdatePhase.readyToInstall ||
@@ -284,7 +163,9 @@ class MobileUpdateCard extends ConsumerWidget {
                   child: FilledButton(
                     onPressed: busy
                         ? null
-                        : () => unawaited(runMobileInstallWithConfirm(context, ref)),
+                        : () => unawaited(
+                            runMobileInstallWithConfirm(context, ref),
+                          ),
                     child: const Text('تثبيت الآن'),
                   ),
                 ),

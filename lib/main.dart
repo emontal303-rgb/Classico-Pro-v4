@@ -32,6 +32,7 @@ Future<void> main() async {
     await windowManager.waitUntilReadyToShow(windowOptions, () async {
       await windowManager.setBackgroundColor(AppTokens.dark.canvas);
       await windowManager.show();
+      await windowManager.maximize();
       await windowManager.focus();
     });
   }
