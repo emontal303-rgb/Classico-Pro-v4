@@ -52,7 +52,7 @@ jobs:
         run: flutter analyze
 
       - name: Run automated tests (non-golden)
-        run: flutter test --timeout 60s --exclude-tags golden
+        run: flutter test --timeout 60s --exclude-tags golden --reporter=expanded
 
   build-windows:
     name: Build Windows Installer (.exe)
@@ -95,7 +95,7 @@ jobs:
         run: flutter pub get
 
       - name: Run Golden visual tests (Windows font rasterization)
-        run: flutter test --timeout 60s --tags golden
+        run: flutter test --timeout 60s --tags golden --reporter=expanded
 
       - name: Build Windows Release (obfuscated)
         shell: pwsh

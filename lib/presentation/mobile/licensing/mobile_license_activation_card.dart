@@ -6,12 +6,14 @@ import 'package:classico_pro/core/theme/app_typography.dart';
 import 'package:classico_pro/core/ui_services/queued_dialog_service.dart';
 import 'package:classico_pro/core/ui_services/toast_service.dart';
 import 'package:classico_pro/presentation/mobile/licensing/mobile_activation_celebration.dart';
+import 'package:classico_pro/presentation/mobile/licensing/mobile_license_status_banner.dart';
 import 'package:classico_pro/presentation/mobile/theme/mobile_tokens.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-/// Mobile-only touch-first license activation card (`>= 48dp` actions).
+/// Mobile-only touch-first license activation card (`>= 48dp` actions)
+/// inspired by Count Marble's desktop licensing hub.
 class MobileLicenseActivationCard extends ConsumerStatefulWidget {
   const MobileLicenseActivationCard({super.key});
 
@@ -98,13 +100,11 @@ class _MobileLicenseActivationCardState
       await ref.read(licenseProvider.notifier).initialize();
       if (!mounted) return;
       final LicenseState latest = ref.read(licenseProvider);
-      ref
-          .read(toastProvider.notifier)
-          .info(
-            latest.isAllowed
-                ? 'تم التحديث — متبقٍ ${latest.remainingDays} يوم.'
-                : latest.message,
-          );
+      ref.read(toastProvider.notifier).info(
+        latest.isAllowed
+            ? 'تم التحديث — متبقٍ ${latest.remainingDays} يوم.'
+            : latest.message,
+      );
     } finally {
       if (mounted) setState(() => _submitting = false);
     }
@@ -115,108 +115,151 @@ class _MobileLicenseActivationCardState
     final AppTokens tokens = AppTokens.of(context);
     final MobileDesignSystem ms = MobileDesignSystem.of(context);
     final LicenseState license = ref.watch(licenseProvider);
-
-    final (Color badgeColor, Color badgeBg, String badgeLabel) =
-        switch (license.status) {
-          LicenseStatus.licensedActive => (
-              tokens.success,
-              tokens.successSoft,
-              license.isLinkedSubordinate ? 'مرتبط برئيسي' : 'مفعّل',
-            ),
-          LicenseStatus.trialActive => (
-              tokens.info,
-              tokens.infoSoft,
-              'تجريبي ${license.remainingDays}ي',
-            ),
-          LicenseStatus.expired => (
-              tokens.warning,
-              tokens.warningSoft,
-              'منتهي',
-            ),
-          LicenseStatus.clockTampered => (
-              tokens.danger,
-              tokens.dangerSoft,
-              'خطأ تاريخ',
-            ),
-          LicenseStatus.invalid => (
-              tokens.danger,
-              tokens.dangerSoft,
-              'غير مفعّل',
-            ),
-        };
+    final MobileLicenseVisuals visuals =
+        resolveMobileLicenseVisuals(context, license);
 
     return Container(
       padding: EdgeInsetsDirectional.all(ms.cardPadding),
       decoration: BoxDecoration(
         color: tokens.surface,
-        borderRadius: BorderRadius.circular(ms.cardRadius),
-        border: Border.all(color: tokens.borderSubtle),
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(
+          color: visuals.accent.withValues(alpha: tokens.isDark ? 0.55 : 0.60),
+          width: 1.4,
+        ),
+        boxShadow: tokens.isDark
+            ? null
+            : <BoxShadow>[
+                BoxShadow(
+                  color: visuals.accent.withValues(alpha: 0.08),
+                  blurRadius: 12,
+                  offset: const Offset(0, 4),
+                ),
+              ],
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: <Widget>[
           Row(
             children: <Widget>[
-              AppIcons.build(AppIcons.key, size: 22, color: tokens.accent),
-              const SizedBox(width: 8),
-              Expanded(
-                child: Text(
-                  'الترخيص والاشتراك',
-                  style: Theme.of(context).textTheme.titleMedium,
+              Container(
+                width: 42,
+                height: 42,
+                decoration: BoxDecoration(
+                  color: visuals.accentSoft,
+                  borderRadius: BorderRadius.circular(12),
+                  border: Border.all(
+                    color: visuals.accent.withValues(alpha: 0.25),
+                  ),
+                ),
+                alignment: Alignment.center,
+                child: AppIcons.build(
+                  visuals.icon,
+                  size: 21,
+                  color: visuals.accent,
                 ),
               ),
-              Container(
-                padding: const EdgeInsetsDirectional.symmetric(
-                  horizontal: 10,
-                  vertical: 5,
+              const SizedBox(width: 10),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: <Widget>[
+                    Text(
+                      'الترخيص والاشتراك',
+                      style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                        fontWeight: FontWeight.w800,
+                      ),
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      visuals.subtitle,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                        color: visuals.accent,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                  ],
                 ),
-                decoration: BoxDecoration(
-                  color: badgeBg,
-                  borderRadius: BorderRadius.circular(99),
-                ),
-                child: Text(
-                  badgeLabel,
-                  style: AppTypography.tabular(
-                    Theme.of(context).textTheme.labelSmall ??
-                        const TextStyle(fontSize: 12),
-                  ).copyWith(color: badgeColor, fontWeight: FontWeight.w700),
+              ),
+              SizedBox(
+                width: ms.minTouchTarget,
+                height: ms.minTouchTarget,
+                child: IconButton(
+                  tooltip: 'تحديث حالة الاشتراك',
+                  onPressed: _submitting ? null : _syncStatus,
+                  icon: _submitting
+                      ? SizedBox(
+                          width: 16,
+                          height: 16,
+                          child: CircularProgressIndicator(
+                            strokeWidth: 2,
+                            color: visuals.accent,
+                          ),
+                        )
+                      : AppIcons.build(
+                          AppIcons.refresh,
+                          size: 20,
+                          color: tokens.textSecondary,
+                        ),
                 ),
               ),
             ],
           ),
           const SizedBox(height: 12),
+          // Hero Remaining Days Avatar + Highlighted Expiry Date Banner
+          MobileLicenseStatusBanner(license: license, visuals: visuals),
+          const SizedBox(height: 10),
+          // Compact Hardware ID Row (`>= 48dp` copy button)
           Container(
-            padding: const EdgeInsetsDirectional.symmetric(
-              horizontal: 12,
-              vertical: 10,
-            ),
+            padding: const EdgeInsetsDirectional.fromSTEB(12, 8, 4, 8),
             decoration: BoxDecoration(
               color: tokens.surfaceElevated,
-              borderRadius: BorderRadius.circular(ms.controlRadius),
+              borderRadius: BorderRadius.circular(12),
               border: Border.all(color: tokens.borderSubtle),
             ),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: <Widget>[
-                Text(
-                  'معرّف هذا الهاتف',
-                  style: Theme.of(context).textTheme.bodySmall,
+                Row(
+                  children: <Widget>[
+                    AppIcons.build(
+                      AppIcons.mobile,
+                      size: 14,
+                      color: tokens.textSecondary,
+                    ),
+                    const SizedBox(width: 6),
+                    Text(
+                      'معرّف هذا الهاتف',
+                      style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                        fontWeight: FontWeight.w700,
+                        color: tokens.textSecondary,
+                      ),
+                    ),
+                  ],
                 ),
-                const SizedBox(height: 4),
                 Row(
                   children: <Widget>[
                     Expanded(
-                      child: Directionality(
-                        textDirection: TextDirection.ltr,
-                        child: SelectableText(
-                          license.deviceSerial,
-                          style: AppTypography.tabular(
-                            Theme.of(context).textTheme.labelLarge ??
-                                const TextStyle(fontSize: 13),
-                          ).copyWith(
-                            color: tokens.isDark
-                                ? tokens.accent
-                                : tokens.accentStrong,
+                      child: FittedBox(
+                        fit: BoxFit.scaleDown,
+                        alignment: AlignmentDirectional.centerStart,
+                        child: Directionality(
+                          textDirection: TextDirection.ltr,
+                          child: SelectableText(
+                            license.deviceSerial,
+                            maxLines: 1,
+                            style: AppTypography.tabular(
+                              Theme.of(context).textTheme.labelLarge ??
+                                  const TextStyle(fontSize: 13),
+                            ).copyWith(
+                              color: tokens.isDark
+                                  ? tokens.accent
+                                  : tokens.accentStrong,
+                              fontWeight: FontWeight.w800,
+                              letterSpacing: 0.3,
+                            ),
                           ),
                         ),
                       ),
@@ -241,22 +284,26 @@ class _MobileLicenseActivationCardState
               ],
             ),
           ),
-          if (license.expiresDateIso != null) ...<Widget>[
-            const SizedBox(height: 6),
-            Text(
-              'صالح حتى \u2066${license.expiresDateIso}\u2069 UTC (${license.remainingDays} يوم)',
-              style: AppTypography.tabular(
-                Theme.of(context).textTheme.bodySmall ??
-                    const TextStyle(fontSize: 12),
-              ).copyWith(color: tokens.textSecondary),
-            ),
-          ],
-          if (license.message.isNotEmpty) ...<Widget>[
-            const SizedBox(height: 8),
-            Text(
-              license.message,
-              style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                color: license.isAllowed ? tokens.textSecondary : tokens.danger,
+          if (!license.isAllowed && license.message.isNotEmpty) ...<Widget>[
+            const SizedBox(height: 10),
+            Container(
+              padding: const EdgeInsetsDirectional.symmetric(
+                horizontal: 12,
+                vertical: 8,
+              ),
+              decoration: BoxDecoration(
+                color: tokens.dangerSoft,
+                borderRadius: BorderRadius.circular(10),
+                border: Border.all(
+                  color: tokens.danger.withValues(alpha: 0.35),
+                ),
+              ),
+              child: Text(
+                license.message,
+                style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                  color: tokens.danger,
+                  fontWeight: FontWeight.w700,
+                ),
               ),
             ),
           ],
